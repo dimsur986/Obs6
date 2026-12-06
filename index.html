@@ -56,6 +56,30 @@
 
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0.75rem); }
 
+    /* ---------- Halaman login ---------- */
+    .login-grid {
+      background-image:
+        linear-gradient(rgba(20, 184, 166, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(20, 184, 166, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .login-trace { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: login-sweep 6s linear infinite; }
+    .login-trace.pleth { animation-duration: 8s; animation-delay: .8s; }
+    @keyframes login-sweep {
+      0%   { stroke-dashoffset: 1000; opacity: 1; }
+      78%  { stroke-dashoffset: 0;    opacity: 1; }
+      100% { stroke-dashoffset: 0;    opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-trace { animation: none; stroke-dashoffset: 0; }
+    }
+    .login-input { width: 100%; padding: 0.7rem 0.85rem; border-radius: 0.75rem; background: #0d131f; color: #f1f5f9;
+      border: 1px solid #1e293b; font-size: 0.9rem; }
+    .login-input::placeholder { color: #475569; }
+    .login-input:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2); }
+    .login-btn:focus-visible, .login-link:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+
     @media print {
       @page {
         size: A4 landscape;
@@ -117,6 +141,104 @@
 
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-[max(1rem,env(safe-area-inset-top,0px))] right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+
+  <!-- ===================================================================== -->
+  <!-- HALAMAN LOGIN (Firebase Authentication email + password)              -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="no-print fixed inset-0 z-[300] overflow-y-auto bg-ok-bg text-slate-100">
+    <div class="min-h-full grid lg:grid-cols-[1.15fr_1fr]">
+
+      <section class="login-grid relative overflow-hidden border-b lg:border-b-0 lg:border-r border-ok-border">
+        <div class="h-full flex flex-col justify-between gap-6 px-6 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-6 lg:px-14 lg:py-14">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-sm shadow-lg">IO</div>
+            <div>
+              <div class="font-mono font-bold text-base tracking-tight leading-tight">INTRA-OBS &amp; PACU</div>
+              <div class="text-[11px] text-teal-400 font-medium">Clinical Anesthesia Workspace</div>
+            </div>
+          </div>
+
+          <svg viewBox="0 0 600 120" preserveAspectRatio="none" class="w-full h-24 lg:h-40" aria-hidden="true">
+            <path pathLength="1000" class="login-trace" d="M0 60 L10 60 L14 56 L18 60 L28 60 L32 68 L36 14 L40 90 L44 60 L58 60 L66 46 L76 60 L120 60 L130 60 L134 56 L138 60 L148 60 L152 68 L156 14 L160 90 L164 60 L178 60 L186 46 L196 60 L240 60 L250 60 L254 56 L258 60 L268 60 L272 68 L276 14 L280 90 L284 60 L298 60 L306 46 L316 60 L360 60 L370 60 L374 56 L378 60 L388 60 L392 68 L396 14 L400 90 L404 60 L418 60 L426 46 L436 60 L480 60 L490 60 L494 56 L498 60 L508 60 L512 68 L516 14 L520 90 L524 60 L538 60 L546 46 L556 60 L600 60" stroke="#2dd4bf" stroke-width="2"/>
+            <path pathLength="1000" class="login-trace pleth" d="M0 104 C18 104 24 70 34 72 S52 96 60 92 S72 88 78 93 S100 104 120 104 C138 104 144 70 154 72 S172 96 180 92 S192 88 198 93 S220 104 240 104 C258 104 264 70 274 72 S292 96 300 92 S312 88 318 93 S340 104 360 104 C378 104 384 70 394 72 S412 96 420 92 S432 88 438 93 S460 104 480 104 C498 104 504 70 514 72 S532 96 540 92 S552 88 558 93 S580 104 600 104" stroke="#38bdf8" stroke-width="1.5" opacity=".8"/>
+          </svg>
+
+          <div class="hidden sm:block max-w-md">
+            <h2 class="text-2xl lg:text-3xl font-extrabold leading-snug tracking-tight">Pencatatan anestesi dari kamar operasi sampai pasien pulih.</h2>
+            <p class="mt-3 text-sm text-slate-400 leading-relaxed">Intra-op, PACU, dan operan perawat dalam satu layar. Tetap bisa mencatat saat sinyal hilang, data tersinkron begitu kembali online.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="flex items-center justify-center px-6 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom,0px))] lg:px-14">
+        <div class="w-full max-w-sm">
+
+          <!-- Tampilan: masuk -->
+          <div id="login-view-login">
+            <h1 class="text-xl font-extrabold tracking-tight">Masuk ke akun Anda</h1>
+            <p class="mt-1 text-sm text-slate-400">Gunakan email dan password yang didaftarkan admin unit.</p>
+
+            <div id="login-notice" class="hidden mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed" role="status"></div>
+
+            <form id="login-form" onsubmit="submitLogin(event)" class="mt-5 space-y-3.5" novalidate>
+              <div>
+                <label for="login-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+                <input id="login-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nama@rumahsakit.id" class="login-input">
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="login-password" class="block text-xs font-semibold text-slate-300">Password</label>
+                  <button type="button" id="login-toggle-pw" onclick="toggleLoginPassword()" class="login-link text-[11px] font-semibold text-slate-400 hover:text-slate-200 rounded">Lihat</button>
+                </div>
+                <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" class="login-input">
+              </div>
+
+              <div id="login-error" class="min-h-[1rem] text-xs font-semibold text-rose-400 leading-relaxed" role="alert" aria-live="assertive"></div>
+
+              <button id="login-submit" type="submit" class="login-btn w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-60 disabled:cursor-wait text-white text-sm font-extrabold transition">Masuk</button>
+            </form>
+
+            <div class="mt-4 flex items-center justify-between text-xs">
+              <button type="button" onclick="showLoginView('forgot')" class="login-link font-semibold text-teal-400 hover:text-teal-300 rounded">Lupa password?</button>
+              <span class="text-slate-500">Akun dibuat oleh admin</span>
+            </div>
+
+            <details id="login-setup" class="mt-8 rounded-xl border border-ok-border bg-ok-surface/60">
+              <summary class="cursor-pointer select-none px-3.5 py-2.5 text-xs font-semibold text-slate-300">Koneksi Firebase</summary>
+              <div class="px-3.5 pb-3.5 space-y-2">
+                <label for="login-apikey" class="block text-[11px] font-semibold text-slate-400">Web API Key (diawali AIza)</label>
+                <input id="login-apikey" type="text" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="login-input font-mono text-xs">
+                <p class="text-[11px] text-slate-500 leading-relaxed">Ada di Firebase Console, Project settings, General. Aktifkan juga Authentication, Sign-in method, Email/Password. Cukup diisi sekali per perangkat.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Tampilan: lupa password -->
+          <div id="login-view-forgot" class="hidden">
+            <button type="button" onclick="showLoginView('login')" class="login-link mb-5 text-xs font-semibold text-slate-400 hover:text-slate-200 rounded">&larr; Kembali ke halaman masuk</button>
+            <h1 class="text-xl font-extrabold tracking-tight">Atur ulang password</h1>
+            <p class="mt-1 text-sm text-slate-400">Masukkan email akun Anda. Kami kirim tautan untuk membuat password baru.</p>
+
+            <form id="forgot-form" onsubmit="submitForgotPassword(event)" class="mt-5 space-y-3.5" novalidate>
+              <div>
+                <label for="forgot-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+                <input id="forgot-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="nama@rumahsakit.id" class="login-input">
+              </div>
+              <div id="forgot-msg" class="min-h-[1rem] text-xs font-semibold leading-relaxed" role="status" aria-live="polite"></div>
+              <button id="forgot-submit" type="submit" class="login-btn w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-extrabold transition">Kirim tautan reset</button>
+            </form>
+            <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">Email bisa masuk ke folder spam. Bila tidak sampai dalam beberapa menit, minta admin unit mengatur ulang password Anda.</p>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </div>
+  <script>
+    // Sembunyikan layar login lebih awal bila sesi tersimpan (hindari kedipan saat reload)
+    try { var _a = JSON.parse(localStorage.getItem('intra_obs_auth_v1') || 'null'); if (_a && _a.refreshToken) document.getElementById('login-screen').classList.add('hidden'); } catch (e) {}
+  </script>
 
   <!-- ===================================================================== -->
   <!-- APP LOCK OVERLAY (PIN) — mencegah data pasien terlihat saat ditinggal  -->
@@ -200,6 +322,9 @@
               <span>Scan RM</span>
             </button>
           </div>
+          <button onclick="openNewPatientModal()" class="sidebar-label w-full flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white transition">
+            + Pasien Baru
+          </button>
         </div>
 
         <!-- 4 Main Navigation Menus -->
@@ -258,6 +383,13 @@
             </div>
             <span class="sidebar-label text-[10px] px-1.5 py-0.5 rounded bg-teal-600/15 text-teal-700 dark:text-teal-300 font-bold">OK</span>
           </button>
+          <button onclick="logoutAccount()" title="Keluar dari akun" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-ok-elevated hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-semibold transition">
+            <span id="sidebar-user-email" class="sidebar-label truncate text-slate-600 dark:text-slate-300">-</span>
+            <span class="shrink-0 flex items-center gap-1 font-bold text-rose-600 dark:text-rose-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+              <span class="sidebar-label">Keluar</span>
+            </span>
+          </button>
           <button onclick="lockAppNow()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold transition">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-12V7a4 4 0 00-8 0v2"/></svg>
             <span class="sidebar-label">Kunci Aplikasi</span>
@@ -291,6 +423,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Mobile: Pasien Baru -->
+          <button onclick="openNewPatientModal()" aria-label="Pasien baru" class="md:hidden min-w-11 min-h-11 flex items-center justify-center rounded-xl bg-teal-600 text-white text-lg font-bold active:scale-95 transition">+</button>
+
           <!-- Mobile Timer Pill -->
           <button onclick="toggleAnesTimer()" class="md:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold tabular-nums">
             <span id="mobile-timer-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -302,6 +437,9 @@
             <span id="desktop-allergy-banner" class="hidden px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold tracking-wide">
               ⚠ ALERGI: <span id="desktop-allergy-text"></span>
             </span>
+            <button onclick="openNewPatientModal()" class="px-2.5 py-1.5 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-50 dark:hover:bg-teal-950/50 transition">
+              + Pasien Baru
+            </button>
             <button onclick="openHandoverModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-bold hover:bg-amber-100 transition">
               Operan ID
             </button>
@@ -516,9 +654,13 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Akses Vaskular & Invasif</label>
-                <input type="text" id="inp-tech-line" placeholder="IV Line #18G Tangan Kiri, Art-Line Radialis Kanan" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+              <div class="md:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400">Akses Vaskular & Invasif</label>
+                  <span id="tech-lines-count" class="text-[11px] text-slate-400 tabular-nums"></span>
+                </div>
+                <div id="tech-lines-list" class="space-y-2"></div>
+                <button type="button" onclick="addTechLine()" class="mt-2 px-3 py-1.5 rounded-xl border border-dashed border-teal-500/60 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-50 dark:hover:bg-teal-950/40 transition">+ Tambah akses</button>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Posisi Pasien & Proteksi</label>
@@ -1031,7 +1173,7 @@
             <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold">Daftar Kasus / Pasien</h3>
-                <button onclick="createNewCase()" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">+ Kasus Baru</button>
+                <button onclick="openNewPatientModal()" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold">+ Pasien Baru</button>
               </div>
               <div id="master-cases-list" class="space-y-2"></div>
             </div>
@@ -1178,7 +1320,7 @@
         <div>
           <div class="flex items-center justify-between mb-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ganti Pasien Aktif</span>
-            <button onclick="closeDrawer(); createNewCase()" class="text-xs font-bold text-teal-600 dark:text-teal-400">+ Kasus Baru</button>
+            <button onclick="closeDrawer(); openNewPatientModal()" class="text-xs font-bold text-teal-600 dark:text-teal-400">+ Pasien Baru</button>
           </div>
           <div id="drawer-cases-list" class="space-y-1.5"></div>
         </div>
@@ -1191,6 +1333,10 @@
           </button>
           <button onclick="closeDrawer(); switchMainTab('laporan'); setTimeout(()=>switchLaporanSubTab('master'), 50)" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-ok-elevated text-left text-xs font-bold flex items-center justify-between">
             <span>⚙️ Master Data (Barcode ID Staf)</span>
+            <span>→</span>
+          </button>
+          <button onclick="closeDrawer(); logoutAccount()" class="w-full py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-left text-xs font-bold flex items-center justify-between gap-2">
+            <span class="truncate">Keluar akun (<span id="drawer-user-email">-</span>)</span>
             <span>→</span>
           </button>
           <button onclick="closeDrawer(); lockAppNow()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-left text-xs font-bold flex items-center justify-between">
@@ -1977,29 +2123,16 @@
       };
     }
 
-    // Autentikasi: API key web Firebase (AIza...) -> login anonim -> ID token.
-    // Nilai lain pada kolom itu diperlakukan sebagai token/secret lama (tidak disarankan).
+    // Autentikasi Realtime DB memakai token akun (email + password) dari halaman login.
+    // Token diperbarui lewat refresh token; tidak ada lagi login anonim diam-diam.
     async function firebaseSignIn(key) {
-      if (fbAuth && fbAuth.refreshToken) {
-        const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(fbAuth.refreshToken)
-        });
-        if (r.ok) {
-          const d = await r.json();
-          fbAuth = { idToken: d.id_token, refreshToken: d.refresh_token, expiresAt: Date.now() + Number(d.expires_in) * 1000 };
-          return;
-        }
+      if (!authSession || !fbAuth || !fbAuth.refreshToken) throw new Error('AUTH_NO_SESSION');
+      try {
+        await refreshFbToken();
+      } catch (e) {
+        if (e.fatal) doLogout('Sesi berakhir. Silakan masuk lagi.');
+        throw e;
       }
-      const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(key)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ returnSecureToken: true })
-      });
-      if (!res.ok) throw new Error('AUTH_' + res.status);
-      const d = await res.json();
-      fbAuth = { idToken: d.idToken, refreshToken: d.refreshToken, expiresAt: Date.now() + Number(d.expiresIn) * 1000 };
     }
 
     async function getFirebaseAuthQuery() {
@@ -2177,6 +2310,249 @@
         syncActiveCaseToFirebase(true);
       } else {
         showToast(`Konfigurasi Unit ${fbConfig.unitCode} disimpan (Mode Lokal)`);
+      }
+    }
+
+    // =========================================================================
+    // AKUN: LOGIN EMAIL + PASSWORD, LUPA PASSWORD, LOGOUT (Firebase Authentication REST)
+    // Akun dibuat admin di Firebase Console (Authentication > Users). Tidak ada pendaftaran mandiri.
+    // =========================================================================
+    const AUTH_KEY = 'intra_obs_auth_v1';
+    const FATAL_REFRESH_ERRORS = ['TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'INVALID_REFRESH_TOKEN'];
+    let authSession = loadAuthSession(); // { email, localId, idToken, refreshToken, expiresAt }
+    if (authSession) fbAuth = { idToken: authSession.idToken, refreshToken: authSession.refreshToken, expiresAt: authSession.expiresAt || 0 };
+    let forgotCooldownTimer = null;
+
+    function loadAuthSession() {
+      try {
+        const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+        return a && a.refreshToken && a.email ? a : null;
+      } catch (e) { return null; }
+    }
+
+    function saveAuthSession() {
+      try {
+        if (authSession) localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+        else localStorage.removeItem(AUTH_KEY);
+      } catch (e) {}
+    }
+
+    function authApiKey() { return (fbConfig.apiKey || '').trim(); }
+
+    function authErrorText(code) {
+      switch (code) {
+        case 'NO_API_KEY': return 'Isi Web API Key Firebase (diawali AIza) di bagian Koneksi Firebase.';
+        case 'NETWORK': return 'Tidak ada koneksi internet. Login pertama di perangkat ini butuh internet.';
+        case 'INVALID_LOGIN_CREDENTIALS':
+        case 'EMAIL_NOT_FOUND':
+        case 'INVALID_PASSWORD': return 'Email atau password salah.';
+        case 'INVALID_EMAIL': return 'Format email tidak valid.';
+        case 'MISSING_EMAIL': return 'Email wajib diisi.';
+        case 'MISSING_PASSWORD': return 'Password wajib diisi.';
+        case 'USER_DISABLED': return 'Akun ini dinonaktifkan. Hubungi admin unit.';
+        case 'TOO_MANY_ATTEMPTS_TRY_LATER': return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+        case 'OPERATION_NOT_ALLOWED': return 'Login Email/Password belum diaktifkan di Firebase Console (Authentication, Sign-in method).';
+        case 'API':
+        case 'API_KEY_INVALID': return 'Web API Key tidak valid. Periksa kembali di Koneksi Firebase.';
+        default: return 'Gagal (' + code + '). Coba lagi.';
+      }
+    }
+
+    async function authRequest(endpoint, body, extraHeaders = {}) {
+      const key = authApiKey();
+      if (!/^AIza/.test(key)) throw new Error('NO_API_KEY');
+      let res;
+      try {
+        res = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...extraHeaders },
+          body: JSON.stringify(body)
+        });
+      } catch (e) { throw new Error('NETWORK'); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(String((data.error && data.error.message) || 'UNKNOWN').split(' ')[0]);
+      return data;
+    }
+
+    async function refreshFbToken() {
+      const key = authApiKey();
+      if (!/^AIza/.test(key) || !fbAuth || !fbAuth.refreshToken) throw new Error('NO_API_KEY');
+      let r;
+      try {
+        r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(fbAuth.refreshToken)
+        });
+      } catch (e) { throw new Error('NETWORK'); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const code = String((d.error && d.error.message) || 'UNKNOWN').split(' ')[0];
+        const err = new Error(code);
+        err.fatal = FATAL_REFRESH_ERRORS.includes(code);
+        throw err;
+      }
+      fbAuth = { idToken: d.id_token, refreshToken: d.refresh_token, expiresAt: Date.now() + Number(d.expires_in) * 1000 };
+      if (authSession) { authSession = { ...authSession, ...fbAuth }; saveAuthSession(); }
+    }
+
+    function showLoginScreen(notice) {
+      const el = document.getElementById('login-screen');
+      el.classList.remove('hidden');
+      showLoginView('login');
+      const n = document.getElementById('login-notice');
+      if (notice) { n.textContent = notice; n.classList.remove('hidden'); } else { n.classList.add('hidden'); }
+      document.getElementById('login-apikey').value = authApiKey();
+      document.getElementById('login-setup').open = !/^AIza/.test(authApiKey());
+      document.getElementById('login-password').value = '';
+      document.getElementById('login-error').textContent = '';
+      setTimeout(() => document.getElementById('login-email')?.focus(), 50);
+    }
+
+    function hideLoginScreen() {
+      document.getElementById('login-screen').classList.add('hidden');
+    }
+
+    function showLoginView(view) {
+      document.getElementById('login-view-login').classList.toggle('hidden', view !== 'login');
+      document.getElementById('login-view-forgot').classList.toggle('hidden', view !== 'forgot');
+      if (view === 'forgot') {
+        const typed = document.getElementById('login-email').value.trim();
+        const f = document.getElementById('forgot-email');
+        if (typed && !f.value) f.value = typed;
+        document.getElementById('forgot-msg').textContent = '';
+        setTimeout(() => f.focus(), 50);
+      }
+    }
+
+    function toggleLoginPassword() {
+      const input = document.getElementById('login-password');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      document.getElementById('login-toggle-pw').textContent = show ? 'Sembunyikan' : 'Lihat';
+    }
+
+    function saveLoginApiKey() {
+      const v = (document.getElementById('login-apikey').value || '').trim();
+      if (v && v !== fbConfig.apiKey) {
+        fbConfig.apiKey = v;
+        fbAuth = null;
+        saveFirebaseConfig();
+      }
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      errEl.textContent = '';
+      if (!email || !password) { errEl.textContent = !email ? authErrorText('MISSING_EMAIL') : authErrorText('MISSING_PASSWORD'); return; }
+      saveLoginApiKey();
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        const d = await authRequest('accounts:signInWithPassword', { email, password, returnSecureToken: true });
+        fbAuth = { idToken: d.idToken, refreshToken: d.refreshToken, expiresAt: Date.now() + Number(d.expiresIn) * 1000 };
+        authSession = { email: d.email || email, localId: d.localId, ...fbAuth };
+        saveAuthSession();
+        document.getElementById('login-password').value = '';
+        hideLoginScreen();
+        updateAuthUI();
+        showToast('Masuk sebagai ' + authSession.email);
+        if (fbConfig.enabled && fbConfig.databaseURL) syncActiveCaseToFirebase(false, { refresh: true });
+      } catch (err) {
+        errEl.textContent = authErrorText(err.message);
+        if (err.message === 'NO_API_KEY' || err.message === 'API' || err.message === 'API_KEY_INVALID') {
+          document.getElementById('login-setup').open = true;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    }
+
+    async function submitForgotPassword(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('forgot-msg');
+      const btn = document.getElementById('forgot-submit');
+      const email = document.getElementById('forgot-email').value.trim();
+      const setMsg = (text, ok) => {
+        msgEl.textContent = text;
+        msgEl.className = 'min-h-[1rem] text-xs font-semibold leading-relaxed ' + (ok ? 'text-teal-300' : 'text-rose-400');
+      };
+      if (!email) { setMsg(authErrorText('MISSING_EMAIL'), false); return; }
+      saveLoginApiKey();
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+      let sent = false;
+      try {
+        await authRequest('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email }, { 'X-Firebase-Locale': 'id' });
+        sent = true;
+      } catch (err) {
+        // Email tidak terdaftar diperlakukan sama seperti berhasil agar daftar akun tidak bisa ditebak
+        if (err.message === 'EMAIL_NOT_FOUND') sent = true;
+        else {
+          setMsg(authErrorText(err.message), false);
+          if (err.message === 'NO_API_KEY' || err.message === 'API' || err.message === 'API_KEY_INVALID') {
+            showLoginView('login');
+            document.getElementById('login-setup').open = true;
+            document.getElementById('login-error').textContent = authErrorText(err.message);
+          }
+        }
+      }
+      if (sent) {
+        setMsg('Jika ' + email + ' terdaftar, tautan reset password sudah dikirim. Cek juga folder spam.', true);
+        let left = 60;
+        clearInterval(forgotCooldownTimer);
+        btn.disabled = true;
+        btn.textContent = 'Kirim ulang (' + left + ')';
+        forgotCooldownTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) { clearInterval(forgotCooldownTimer); btn.disabled = false; btn.textContent = 'Kirim tautan reset'; }
+          else btn.textContent = 'Kirim ulang (' + left + ')';
+        }, 1000);
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Kirim tautan reset';
+      }
+    }
+
+    function updateAuthUI() {
+      const email = authSession ? authSession.email : '-';
+      ['sidebar-user-email', 'drawer-user-email'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = email;
+      });
+    }
+
+    function logoutAccount() {
+      if (!confirm('Keluar dari akun?\n\nData pasien di perangkat ini tetap tersimpan. Yang belum tersinkron akan terkirim setelah Anda masuk lagi.')) return;
+      doLogout();
+    }
+
+    function doLogout(notice) {
+      authSession = null;
+      fbAuth = null;
+      saveAuthSession();
+      closeModal();
+      closeDrawer();
+      updateAuthUI();
+      updateSyncStatusUI();
+      showLoginScreen(notice);
+    }
+
+    function initAuthGate() {
+      if (authSession) {
+        hideLoginScreen();
+        updateAuthUI();
+        // Cek di latar belakang: akun yang dinonaktifkan/dihapus tidak boleh terus memakai sesi lama
+        if (navigator.onLine && /^AIza/.test(authApiKey())) {
+          refreshFbToken().catch(err => { if (err.fatal) doLogout('Sesi berakhir. Silakan masuk lagi.'); });
+        }
+      } else {
+        showLoginScreen();
       }
     }
 
@@ -2367,6 +2743,11 @@
         if (dBtn) dBtn.textContent = 'Jeda';
         if (dStatus) dStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Aktif`;
         if (mDot) mDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      } else if (!(c.timerSeconds > 0)) {
+        // Belum pernah dimulai: tampil netral, perawat menekan Mulai saat anestesi benar-benar dimulai
+        if (dBtn) dBtn.textContent = 'Mulai';
+        if (dStatus) dStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Belum mulai`;
+        if (mDot) mDot.className = 'w-2 h-2 rounded-full bg-slate-400';
       } else {
         if (dBtn) dBtn.textContent = 'Lanjut';
         if (dStatus) dStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Jeda`;
@@ -2381,6 +2762,7 @@
         c.timerStartedAt = null;
         c.timerRunning = false;
       } else {
+        if (!(c.timerSeconds > 0)) c.lastVitalTimestamp = Date.now(); // mulai pertama: hitung pengingat 5 menit dari sekarang
         c.timerStartedAt = Date.now();
         c.timerRunning = true;
       }
@@ -2436,6 +2818,13 @@
         document.getElementById('card-etco2').textContent = lastV.etco2 || '-';
         document.getElementById('card-temp').textContent = lastV.temp ? `${lastV.temp}°C` : '-';
         flagVitals(lastV);
+      } else {
+        // Belum ada vital: kosongkan tampilan agar nilai pasien sebelumnya tidak terbawa
+        ['bar-bp','bar-map','bar-hr','bar-spo2','bar-etco2','bar-temp','card-bp','card-map','card-hr','card-spo2','card-etco2','card-temp'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = '-'; el.style.color = ''; }
+        });
+        document.getElementById('bar-last-time').textContent = '--:--';
       }
 
       const fb = calcFluidBalance(c);
@@ -2517,7 +2906,7 @@
       document.getElementById('inp-tech-type').value = c.technique.type;
       document.getElementById('inp-tech-airway').value = c.technique.airway;
       document.getElementById('inp-tech-vent').value = c.technique.vent;
-      document.getElementById('inp-tech-line').value = c.technique.line;
+      renderTechLines();
       document.getElementById('inp-tech-pos').value = c.technique.pos;
     }
 
@@ -2548,12 +2937,102 @@
       populatePhaseForms();
     }
 
+    // ---- Akses Vaskular & Invasif: bisa lebih dari satu item ----
+    // Disimpan di technique.linesJson (JSON string, ikut tersinkron) dan diringkas ke technique.line
+    // (teks biasa) yang dipakai SBAR dan laporan.
+    const TECH_LINE_TYPES = ['IV Line', 'Arteri Line', 'CVC', 'Kateter Urine', 'NGT / OGT', 'Lainnya'];
+    const TECH_LINE_MAX = 10;
+
+    function legacyLineToRow(text) {
+      const t = text.trim();
+      const map = [[/^iv(\s*line)?\b[\s:-]*/i, 'IV Line'], [/^art(eri|erial)?[\s-]*line\b[\s:-]*/i, 'Arteri Line'], [/^cvc\b[\s:-]*/i, 'CVC']];
+      for (const [re, type] of map) if (re.test(t)) return { t: type, d: t.replace(re, '') };
+      return { t: 'Lainnya', d: t };
+    }
+
+    function getTechLines(c) {
+      const t = c.technique || {};
+      if (typeof t.linesJson === 'string' && t.linesJson) {
+        try {
+          const arr = JSON.parse(t.linesJson);
+          if (Array.isArray(arr)) return arr.slice(0, TECH_LINE_MAX).map(x => ({
+            t: TECH_LINE_TYPES.includes(x && x.t) ? x.t : '',
+            d: String((x && x.d) ?? '')
+          }));
+        } catch (e) {}
+      }
+      // Data lama: satu kolom teks bebas dipecah per koma / titik koma
+      return String(t.line || '').split(/\s*[;,\n]\s*/).filter(x => x.trim()).slice(0, TECH_LINE_MAX).map(legacyLineToRow);
+    }
+
+    function readTechLinesFromDOM() {
+      return [...document.querySelectorAll('#tech-lines-list [data-line-row]')].map(row => ({
+        t: row.querySelector('select').value,
+        d: row.querySelector('input').value
+      }));
+    }
+
+    function commitTechLines(rows) {
+      const c = getActiveCase();
+      c.technique.linesJson = JSON.stringify(rows);
+      c.technique.line = rows.filter(r => r.t || r.d.trim()).map(r => `${r.t} ${r.d.trim()}`.trim()).join('; ');
+      touchMeta(c);
+      saveState();
+    }
+
+    function renderTechLines() {
+      const list = document.getElementById('tech-lines-list');
+      if (!list) return;
+      let rows = getTechLines(getActiveCase());
+      if (!rows.length) rows = [{ t: '', d: '' }];
+      const cls = 'px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm';
+      list.innerHTML = rows.map((r, i) => `
+        <div data-line-row class="flex items-center gap-2">
+          <select aria-label="Jenis akses ${i + 1}" onchange="syncTechLines()" class="${cls} w-32 sm:w-40 shrink-0 font-semibold">
+            <option value="">Pilih jenis</option>
+            ${TECH_LINE_TYPES.map(t => `<option value="${esc(t)}" ${t === r.t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+          </select>
+          <input type="text" value="${esc(r.d)}" aria-label="Ukuran dan lokasi akses ${i + 1}" placeholder="Ukuran & lokasi, mis. #18G Tangan Kiri" oninput="syncTechLines()" class="${cls} flex-1 min-w-0">
+          <button type="button" onclick="removeTechLine(${i})" aria-label="Hapus akses ${i + 1}" class="shrink-0 w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 text-sm font-bold transition">✕</button>
+        </div>
+      `).join('');
+      updateTechLinesCount(rows);
+    }
+
+    function updateTechLinesCount(rows) {
+      const el = document.getElementById('tech-lines-count');
+      if (!el) return;
+      const filled = rows.filter(r => r.t || r.d.trim()).length;
+      el.textContent = filled ? `${filled} terpasang` : '';
+    }
+
+    function syncTechLines() {
+      const rows = readTechLinesFromDOM();
+      commitTechLines(rows);
+      updateTechLinesCount(rows);
+    }
+
+    function addTechLine() {
+      const rows = readTechLinesFromDOM();
+      if (rows.length >= TECH_LINE_MAX) { showToast(`Maksimal ${TECH_LINE_MAX} akses`, 'warn'); return; }
+      rows.push({ t: '', d: '' });
+      commitTechLines(rows);
+      renderTechLines();
+      document.querySelector('#tech-lines-list [data-line-row]:last-child select')?.focus();
+    }
+
+    function removeTechLine(i) {
+      const rows = readTechLinesFromDOM();
+      rows.splice(i, 1);
+      commitTechLines(rows);
+      renderTechLines();
+    }
+
     function syncTechForm() {
       const c = getActiveCase();
       c.technique.type = document.getElementById('inp-tech-type').value;
       c.technique.airway = document.getElementById('inp-tech-airway').value;
       c.technique.vent = document.getElementById('inp-tech-vent').value;
-      c.technique.line = document.getElementById('inp-tech-line').value;
       c.technique.pos = document.getElementById('inp-tech-pos').value;
       touchMeta(c);
       saveState();
@@ -2935,7 +3414,7 @@
       const lastV = c.vitals[c.vitals.length - 1];
       const fb = calcFluidBalance(c);
       c.sbar.s = `${c.patient.name} (${c.patient.age}, BB ${c.patient.weight} kg), post ${c.patient.procedure} dengan teknik ${c.technique.type}.`;
-      c.sbar.b = `Status fisik ${c.patient.asa}. Riwayat alergi: ${c.patient.allergy}. Akses: ${c.technique.line}.`;
+      c.sbar.b = `Status fisik ${c.patient.asa}. Riwayat alergi: ${c.patient.allergy}. Akses: ${c.technique.line || '-'}.`;
       c.sbar.a = lastV
         ? `Hemodinamik akhir (${lastV.time}): TD ${lastV.sbp}/${lastV.dbp} mmHg, HR ${lastV.hr} x/mnt, SpO₂ ${lastV.spo2}%. Balance cairan Net ${fb.net >= 0 ? '+' : ''}${fb.net} mL (Input ${fb.inVol} mL, EBL ${fb.ebl} mL, Urine ${fb.urine} mL).`
         : `Balance cairan Net ${fb.net} mL.`;
@@ -3561,34 +4040,129 @@
       showToast(`Beralih ke pasien ${getActiveCase().patient.name}`);
     }
 
-    function createNewCase() {
+    function pauseCaseTimer(c) {
+      if (c && c.timerStartedAt) {
+        c.timerSeconds = getElapsedSeconds(c);
+        c.timerStartedAt = null;
+        c.timerRunning = false;
+        touchMeta(c);
+      }
+    }
+
+    function openNewPatientModal() {
+      const prev = getActiveCase();
+      const prevRunning = !!(prev && prev.timerStartedAt);
+      const cls = 'w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm';
+      const lbl = 'block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1';
+      const asaOpts = ['ASA I', 'ASA II', 'ASA III', 'ASA IV', 'ASA V', 'ASA I E', 'ASA II E', 'ASA III E']
+        .map(a => `<option value="${a}">${a}</option>`).join('');
+      let prevBlock = '';
+      if (prevRunning) {
+        const sec = getElapsedSeconds(prev);
+        const dur = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
+        prevBlock = `
+          <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 cursor-pointer">
+            <input type="checkbox" id="np-stop-prev" checked class="mt-0.5 w-4 h-4 accent-teal-600">
+            <span>Hentikan timer anestesi <strong>${esc(prev.patient.name)}</strong> (sudah berjalan ${dur}). Hilangkan centang bila pasien itu masih dalam tindakan.</span>
+          </label>`;
+      }
+      openModal('Pasien Baru', `
+        <form onsubmit="submitNewPatient(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="${lbl}" for="np-name">Nama pasien</label>
+              <input type="text" id="np-name" required autocomplete="off" placeholder="Tn. / Ny. ..." class="${cls}">
+            </div>
+            <div>
+              <label class="${lbl}" for="np-rm">No. RM</label>
+              <input type="text" id="np-rm" required autocomplete="off" placeholder="12-34-56" class="${cls} font-mono">
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="${lbl}" for="np-age">Umur</label>
+              <input type="text" id="np-age" inputmode="numeric" autocomplete="off" placeholder="40" class="${cls}">
+            </div>
+            <div>
+              <label class="${lbl}" for="np-weight">BB (kg)</label>
+              <input type="text" id="np-weight" inputmode="decimal" autocomplete="off" placeholder="60" class="${cls}">
+            </div>
+            <div>
+              <label class="${lbl}" for="np-asa">ASA</label>
+              <select id="np-asa" class="${cls} font-bold">${asaOpts}</select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="${lbl}" for="np-proc">Tindakan pembedahan</label>
+              <input type="text" id="np-proc" autocomplete="off" placeholder="Opsional, bisa diisi nanti" class="${cls}">
+            </div>
+            <div>
+              <label class="${lbl} !text-rose-600 dark:!text-rose-400" for="np-allergy">Riwayat alergi</label>
+              <input type="text" id="np-allergy" autocomplete="off" placeholder="Tidak Ada / nama obat" class="${cls}">
+            </div>
+          </div>
+          ${prevBlock}
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Timer durasi anestesi pasien baru belum berjalan. Tekan <strong>Mulai</strong> saat anestesi dimulai.</div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">Buat pasien baru</button>
+        </form>
+      `);
+      setTimeout(() => document.getElementById('np-name')?.focus(), 50);
+    }
+
+    function submitNewPatient(e) {
+      e.preventDefault();
+      const v = id => (document.getElementById(id)?.value || '').trim();
+      const name = v('np-name');
+      const rm = v('np-rm');
+      if (!name || !rm) { showToast('Nama dan No. RM wajib diisi', 'error'); return; }
+      if (state.cases.some(cs => String(cs.patient.rm || '').trim().toLowerCase() === rm.toLowerCase())) {
+        showToast(`RM ${rm} sudah ada. Buka lewat Ganti Pasien.`, 'error');
+        return;
+      }
+      const age = v('np-age');
+      const stopPrev = !!document.getElementById('np-stop-prev')?.checked;
+      closeModal();
+      createNewCase({
+        name, rm,
+        age: /^\d+$/.test(age) ? age + ' th' : age,
+        weight: v('np-weight'),
+        asa: v('np-asa'),
+        allergy: v('np-allergy'),
+        procedure: v('np-proc')
+      }, { stopPrev });
+    }
+
+    function createNewCase(f = {}, opts = {}) {
+      if (opts.stopPrev) pauseCaseTimer(getActiveCase());
       const id = 'case-' + Date.now();
       const defaultNurse = state.masterStaff.find(s => s.role === 'nurse') || { name: 'Ns. Anestesi', code: 'ANEST-001' };
       const audit = { createdBy: defaultNurse.name, inputAt: nowHHMMSS() };
       state.cases.unshift({
         id,
         date: todayLabel(),
+        // Timer TIDAK jalan otomatis: dimulai manual lewat tombol Mulai saat anestesi dimulai
         timerSeconds: 0,
-        timerRunning: true,
-        timerStartedAt: Date.now(),
+        timerRunning: false,
+        timerStartedAt: null,
         tombstones: {},
         metaUpdatedAt: Date.now(),
         patient: {
-          name: 'Pasien Baru OK',
-          rm: String(Math.floor(100000 + Math.random() * 900000)),
-          age: '40 th',
-          weight: '60',
-          asa: 'ASA I',
-          allergy: 'Tidak Ada',
-          procedure: 'Tindakan Bedah',
+          name: f.name || 'Pasien Baru OK',
+          rm: f.rm || String(Math.floor(100000 + Math.random() * 900000)),
+          age: f.age || '-',
+          weight: f.weight || '-',
+          asa: f.asa || 'ASA I',
+          allergy: f.allergy || 'Tidak Ada',
+          procedure: f.procedure || 'Tindakan Bedah',
           span: state.masterStaff.find(s => s.role === 'span')?.name || 'dr. Sp.An',
           surgeon: 'dr. Operator',
           nurse: defaultNurse.name,
           nurseCode: defaultNurse.code
         },
         signIn: { identitas: true, puasa: true, mesinObat: true, suctionAirway: true },
-        technique: { type: 'GA - ETT (General Anesthesia)', airway: '', vent: '', line: '', pos: '' },
-        vitals: [{ id: 'v-' + Date.now(), ts: Date.now(), time: nowHHMM(), sbp: 120, dbp: 80, hr: 78, spo2: 99, etco2: 35, temp: 36.5, note: 'Baseline', ...audit }],
+        technique: { type: 'GA - ETT (General Anesthesia)', airway: '', vent: '', line: '', linesJson: '', pos: '' },
+        vitals: [], // sengaja kosong: tidak ada nilai karangan, perawat mencatat vital pertama secara manual
         drugs: [],
         fluids: [],
         events: [{ id: 'e-' + Date.now(), ts: Date.now(), time: nowHHMM(), desc: 'Pasien masuk kamar operasi', ...audit }],
@@ -3604,7 +4178,7 @@
       refreshAllViews();
       switchMainTab('intraop');
       setIntraPhase('identitas');
-      showToast('Kasus baru dibuat');
+      showToast('Pasien baru dibuat. Catat vital pertama dan mulai timer.');
     }
 
     function resetDemoData() {
@@ -3902,7 +4476,7 @@
               <span class="text-xs font-bold text-teal-600">${cs.id === state.activeCaseId ? 'Aktif' : 'Buka →'}</span>
             </button>
           `).join('')}
-          <button onclick="closeModal(); createNewCase()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold mt-2">+ Tambah Kasus Pasien Baru</button>
+          <button onclick="openNewPatientModal()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold mt-2">+ Pasien Baru</button>
         </div>
       `);
     }
@@ -4046,6 +4620,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      initAuthGate();
       applyTheme();
       updateLockStatusUI();
       if (lockCfg.enabled && lockCfg.pinHash) lockAppNow(); // wajib buka PIN tiap kali aplikasi dibuka/di-reload
