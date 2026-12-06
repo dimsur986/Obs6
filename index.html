@@ -517,6 +517,21 @@
         <!-- =============================================================== -->
         <!-- MENU 1: INTRA-OP (ACTIVE WORKSPACE)                             -->
         <!-- =============================================================== -->
+        <!-- =============================================================== -->
+        <!-- HALAMAN AWAL KOSONG (belum ada pasien aktif)                    -->
+        <!-- =============================================================== -->
+        <section id="empty-case-state" class="hidden">
+          <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 text-center space-y-4 max-w-xl mx-auto mt-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-300 flex items-center justify-center text-2xl font-extrabold">+</div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Belum ada pasien aktif</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Buat pasien baru untuk mulai mencatat, atau pilih pasien yang sudah tersimpan di perangkat ini.</p>
+            </div>
+            <button onclick="openNewPatientModal()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">+ Pasien Baru</button>
+            <div id="empty-case-list" class="space-y-2 text-left pt-2"></div>
+          </div>
+        </section>
+
         <section id="view-intraop" class="workspace-view space-y-4">
           
           <!-- Compact Phase Pill Bar -->
@@ -530,6 +545,9 @@
               </button>
               <button onclick="setIntraPhase('monitoring')" data-phase="monitoring" class="phase-pill px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">
                 3. Monitoring & Input
+              </button>
+              <button onclick="setIntraPhase('askep')" data-phase="askep" class="phase-pill px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">
+                4. Asuhan Keperawatan
               </button>
             </div>
             <div class="hidden lg:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pr-2">
@@ -644,12 +662,53 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Alat Jalan Napas & Ukuran</label>
+                <label id="tech-airway-label" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Alat Jalan Napas & Ukuran</label>
                 <input type="text" id="inp-tech-airway" placeholder="ETT Kinking No. 7.5, Cuff 20 cmH2O, Batas 21 cm" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Mode Ventilasi & Gas</label>
+                <label id="tech-vent-label" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Mode Ventilasi & Gas</label>
                 <input type="text" id="inp-tech-vent" placeholder="VCV TV 450 mL, RR 12, PEEP 5, Sevoflurane 2%" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+            </div>
+
+            <!-- Detail khusus anestesi umum -->
+            <div id="tech-ga-extra" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-ok-elevated/50 border border-slate-200 dark:border-slate-700">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Laringoskopi (Cormack-Lehane)</label>
+                <select id="inp-tech-cl" onchange="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                  <option value="">Belum dinilai</option>
+                  <option value="Grade I">Grade I</option>
+                  <option value="Grade IIa">Grade IIa</option>
+                  <option value="Grade IIb">Grade IIb</option>
+                  <option value="Grade III">Grade III</option>
+                  <option value="Grade IV">Grade IV</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Jumlah Percobaan</label>
+                <select id="inp-tech-attempts" onchange="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                  <option value="">-</option>
+                  <option value="1x">1x</option>
+                  <option value="2x">2x</option>
+                  <option value="3x">3x</option>
+                  <option value=">3x">&gt; 3x</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Detail khusus regional / blok -->
+            <div id="tech-reg-extra" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-ok-elevated/50 border border-slate-200 dark:border-slate-700">
+              <div>
+                <label id="tech-puncture-label" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Level / Lokasi Tusukan</label>
+                <input type="text" id="inp-tech-puncture" placeholder="L3-L4, posisi duduk" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Jarum / Kateter</label>
+                <input type="text" id="inp-tech-needle" placeholder="Quincke 25G, 1x tusukan" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Level Blok</label>
+                <input type="text" id="inp-tech-block" placeholder="Sensorik T6, motorik Bromage 3" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
               </div>
             </div>
 
@@ -666,6 +725,38 @@
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Posisi Pasien & Proteksi</label>
                 <input type="text" id="inp-tech-pos" placeholder="Supine, Eye tape (+), Warmer blanket (+)" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
               </div>
+            </div>
+          </div>
+
+          <!-- PHASE 4 PANEL: ASUHAN KEPERAWATAN (SDKI / SLKI / SIKI) -->
+          <div id="phase-panel-askep" class="intra-phase-panel hidden space-y-4">
+            <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 md:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Asuhan Keperawatan Anestesi</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Diagnosis (SDKI) → luaran (SLKI) → intervensi (SIKI), dicatat bersama evaluasi.</p>
+                </div>
+                <span id="askep-count" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 shrink-0">0 diagnosis</span>
+              </div>
+              <form onsubmit="submitAskep(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Diagnosis Keperawatan (SDKI)</label>
+                    <select id="ak-dx" onchange="askepSelectDx(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-semibold"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Jam</label>
+                    <input type="time" id="ak-time" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-mono">
+                  </div>
+                </div>
+                <div id="ak-detail" class="space-y-3"></div>
+                <button id="ak-submit" type="submit" class="hidden w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold transition">Simpan Diagnosis & Intervensi</button>
+              </form>
+            </div>
+            <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 md:p-5 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Diagnosis Tercatat</h3>
+              <div id="askep-list" class="space-y-3"></div>
+              <p class="text-[10px] text-slate-400 leading-relaxed">Kode mengacu pada SDKI, SLKI, dan SIKI (PPNI). Daftar dan contoh tindakan adalah pilihan cepat untuk kasus intra-anestesi; sesuaikan dengan kondisi pasien dan standar rumah sakit. Diagnosis di luar daftar bisa diisi manual.</p>
             </div>
           </div>
 
@@ -731,6 +822,58 @@
                 </form>
               </div>
 
+              <!-- Card: Antibiotik Profilaksis -->
+              <div id="abx-card" class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+                <div class="flex items-center justify-between mb-3 gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Antibiotik Profilaksis</h3>
+                  </div>
+                  <span id="abx-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Belum dicatat</span>
+                </div>
+                <form onsubmit="submitAntibiotic(event)" class="space-y-2.5">
+                  <select id="abx-status" onchange="toggleAbxFields()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm text-xs font-bold">
+                    <option value="given">Diberikan di kamar operasi</option>
+                    <option value="prior">Sudah diberikan sebelum masuk OK</option>
+                    <option value="none">Tidak diberikan (isi alasan)</option>
+                    <option value="na">Tidak diindikasikan</option>
+                  </select>
+                  <div id="abx-given-fields" class="space-y-2.5">
+                    <div class="flex flex-wrap gap-1">
+                      <button type="button" onclick="fillAbxPreset('Cefazolin', '2', 'g')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950 text-[11px] font-medium">Cefazolin 2 g</button>
+                      <button type="button" onclick="fillAbxPreset('Ceftriaxone', '1', 'g')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950 text-[11px] font-medium">Ceftriaxone 1 g</button>
+                      <button type="button" onclick="fillAbxPreset('Metronidazole', '500', 'mg')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-950 text-[11px] font-medium">Metronidazole 500 mg</button>
+                    </div>
+                    <div class="grid grid-cols-12 gap-2">
+                      <input type="text" id="abx-name" list="abx-names" placeholder="Nama antibiotik" autocomplete="off" class="col-span-6 px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                      <datalist id="abx-names">
+                        <option value="Cefazolin"><option value="Ceftriaxone"><option value="Cefuroxime"><option value="Ampicillin-Sulbactam"><option value="Gentamicin"><option value="Metronidazole"><option value="Clindamycin"><option value="Vancomycin">
+                      </datalist>
+                      <input type="text" inputmode="decimal" id="abx-dose" placeholder="Dosis" autocomplete="off" class="col-span-3 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold">
+                      <select id="abx-unit" class="col-span-3 px-2 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                        <option value="g">gram</option><option value="mg">mg</option>
+                      </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <select id="abx-phase" class="px-2.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                        <option value="pre">Pre-op</option><option value="induksi" selected>Induksi</option><option value="intra">Intra-op</option>
+                      </select>
+                      <select id="abx-route" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                        <option value="IV Bolus">IV Bolus</option>
+                        <option value="IV Drip">IV Drip</option>
+                      </select>
+                      <input type="time" id="abx-time" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums">
+                    </div>
+                  </div>
+                  <div id="abx-note-fields" class="hidden space-y-2.5">
+                    <input type="text" id="abx-note" placeholder="Alasan / keterangan (mis. Cefazolin 2 g di bangsal 07:30)" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs">
+                    <input type="time" id="abx-note-time" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums">
+                  </div>
+                  <button type="submit" class="w-full py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold transition">Catat Antibiotik Profilaksis</button>
+                </form>
+                <div id="abx-summary" class="mt-3 space-y-1.5"></div>
+              </div>
+
               <!-- Card 2: Quick Input Obat, Cairan & Kejadian -->
               <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
                 <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-ok-elevated mb-3">
@@ -759,7 +902,13 @@
                       <option value="mcg/kg/mnt">mcg/kg/m</option>
                     </select>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="d-phase" aria-label="Fase pemberian obat" class="px-2.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                      <option value="pre">Pre-op</option>
+                      <option value="induksi">Induksi</option>
+                      <option value="intra" selected>Intra-op</option>
+                      <option value="post">Post-op</option>
+                    </select>
                     <select id="d-route" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-medium">
                       <option value="IV Bolus">IV Bolus</option>
                       <option value="IV Drip / Syringe Pump">Syringe Pump</option>
@@ -1016,6 +1165,7 @@
               <button onclick="setLogFilter('cairan')" data-lfilter="cairan" class="log-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Cairan</button>
               <button onclick="setLogFilter('kejadian')" data-lfilter="kejadian" class="log-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Kejadian</button>
               <button onclick="setLogFilter('pacu')" data-lfilter="pacu" class="log-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">PACU</button>
+              <button onclick="setLogFilter('askep')" data-lfilter="askep" class="log-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Askep</button>
               <button onclick="setLogFilter('operan')" data-lfilter="operan" class="log-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Operan ID</button>
             </div>
             <input type="text" id="log-search-input" oninput="renderAuditTimeline()" placeholder="Cari entri / nama perawat..." class="w-full sm:w-56 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs">
@@ -1024,6 +1174,24 @@
           <!-- Unified Chronological Timeline -->
           <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
             <div id="audit-timeline-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Riwayat Aktivitas (jejak audit tersimpan lokal) -->
+          <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Aktivitas (Jejak Audit)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Tersimpan lokal di perangkat ini dan tidak bisa dihapus dari aplikasi. <span id="activity-log-count"></span></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="act-scope" onchange="renderActivityLog()" class="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                  <option value="case">Pasien ini</option>
+                  <option value="all">Semua pasien</option>
+                </select>
+                <button onclick="exportAuditCSV()" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">Unduh CSV</button>
+              </div>
+            </div>
+            <div id="activity-log-list" class="space-y-1.5"></div>
           </div>
         </section>
 
@@ -1237,7 +1405,7 @@
                 <input type="checkbox" id="set-reminder-5m" onchange="toggleReminder5m()" checked class="w-4 h-4 accent-teal-600">
               </div>
               <button onclick="resetDemoData()" class="w-full py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/50">
-                Reset Data ke Demo Awal
+                Hapus Semua Data Pasien (Reset)
               </button>
             </div>
           </div>
@@ -1492,126 +1660,320 @@
       reminder5m: true,
       activeTab: 'intraop',
       intraPhase: 'monitoring',
-      activeCaseId: 'case-1',
+      activeCaseId: null,
       masterStaff: [
         { id: 'st-1', role: 'span', code: 'SPAN-001', name: 'dr. Hendra Wijaya, Sp.An' },
         { id: 'st-2', role: 'span', code: 'SPAN-002', name: 'dr. Ratna Sari, Sp.An-TI' },
         { id: 'st-3', role: 'nurse', code: 'ANEST-001', name: 'Ns. Rina, S.Kep' },
         { id: 'st-4', role: 'nurse', code: 'ANEST-002', name: 'Ns. Dimas Suryo, S.Kep' }
       ],
-      cases: [
-        {
-          id: 'case-1',
-          date: '06 Des 2026',
-          timerSeconds: 2715,
-          timerRunning: true,
-          patient: {
-            name: 'Tn. Budi Santoso',
-            rm: '12-84-90',
-            age: '46 th',
-            weight: '68',
-            asa: 'ASA II',
-            allergy: 'Tidak Ada',
-            procedure: 'Laparoskopi Kolesistektomi',
-            span: 'dr. Hendra Wijaya, Sp.An',
-            surgeon: 'dr. Bagus, Sp.B-KBD',
-            nurse: 'Ns. Rina, S.Kep',
-            nurseCode: 'ANEST-001'
-          },
-          signIn: {
-            identitas: true,
-            puasa: true,
-            mesinObat: true,
-            suctionAirway: true
-          },
-          technique: {
-            type: 'GA - ETT (General Anesthesia)',
-            airway: 'ETT Kinking No. 7.5, Cuff 22 cmH2O, Batas 21 cm',
-            vent: 'VCV TV 460 mL, RR 12, PEEP 5, Sevoflurane 2.0%',
-            line: 'IV Line #18G Tangan Kiri',
-            pos: 'Supine, Eye tape (+), Warmer (+)'
-          },
-          vitals: [
-            { id: 'v1', time: '08:00', sbp: 128, dbp: 82, hr: 80, spo2: 99, etco2: 35, temp: 36.6, note: 'Baseline Pra-Induksi', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:00:14' },
-            { id: 'v2', time: '08:15', sbp: 112, dbp: 70, hr: 74, spo2: 100, etco2: 34, temp: 36.5, note: 'Post-Induksi & Intubasi', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:15:42' },
-            { id: 'v3', time: '08:30', sbp: 118, dbp: 76, hr: 76, spo2: 99, etco2: 36, temp: 36.5, note: 'Insisi & Pneumoperitoneum', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:30:09' },
-            { id: 'v4', time: '08:45', sbp: 122, dbp: 78, hr: 75, spo2: 99, etco2: 36, temp: 36.4, note: 'Stabil intra-op', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:45:21' }
-          ],
-          drugs: [
-            { id: 'd1', time: '08:10', name: 'Fentanyl', dose: '100', unit: 'mcg', route: 'IV Bolus', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:10:33' },
-            { id: 'd2', time: '08:11', name: 'Propofol', dose: '120', unit: 'mg', route: 'IV Bolus', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:11:18' },
-            { id: 'd3', time: '08:12', name: 'Rocuronium', dose: '50', unit: 'mg', route: 'IV Bolus', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:12:40' }
-          ],
-          fluids: [
-            { id: 'f1', time: '08:05', dir: 'IN', name: 'Ringer Laktat (RL)', vol: 500, createdBy: 'Ns. Rina, S.Kep', inputAt: '08:05:11' },
-            { id: 'f2', time: '08:40', dir: 'EBL', name: 'Perdarahan (Suction/Kassa)', vol: 80, createdBy: 'Ns. Rina, S.Kep', inputAt: '08:40:50' },
-            { id: 'f3', time: '08:45', dir: 'URINE', name: 'Urine Output Kateter', vol: 120, createdBy: 'Ns. Rina, S.Kep', inputAt: '08:45:37' }
-          ],
-          events: [
-            { id: 'e1', time: '08:10', desc: 'Induksi Anestesi dimulai (Pre-oksigenasi 100%)', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:10:05' },
-            { id: 'e2', time: '08:13', desc: 'Intubasi ETT No. 7.5 berhasil, suara napas simetris', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:13:29' },
-            { id: 'e3', time: '08:25', desc: 'Time-Out & Insisi pembedahan dimulai', createdBy: 'Ns. Rina, S.Kep', inputAt: '08:25:12' }
-          ],
-          handovers: [],
-          sbar: { s: '', b: '', a: '', r: '' },
-          pacuHistory: [],
-          signatureDataUrl: null,
-          signatureMeta: null,
-          lastVitalTimestamp: Date.now()
-        },
-        {
-          id: 'case-2',
-          date: '06 Des 2026',
-          timerSeconds: 900,
-          timerRunning: false,
-          patient: {
-            name: 'Ny. Siti Aminah',
-            rm: '14-09-22',
-            age: '32 th',
-            weight: '58',
-            asa: 'ASA II E',
-            allergy: 'Penisilin / Amoxicillin',
-            procedure: 'Sectio Caesarea (SC) Cito',
-            span: 'dr. Ratna Sari, Sp.An-TI',
-            surgeon: 'dr. Kartika, Sp.OG',
-            nurse: 'Ns. Dimas Suryo, S.Kep',
-            nurseCode: 'ANEST-002'
-          },
-          signIn: { identitas: true, puasa: true, mesinObat: true, suctionAirway: true },
-          technique: {
-            type: 'Regional - Spinal (SAB)',
-            airway: 'Nasal Kanul O2 3 lpm, Napas Spontan',
-            vent: 'Spontan, Blok Sensorik T4',
-            line: 'IV Line #18G Tangan Kanan',
-            pos: 'Supine Left Lateral Tilt 15°'
-          },
-          vitals: [
-            { id: 'v21', time: '09:00', sbp: 126, dbp: 80, hr: 88, spo2: 99, etco2: 0, temp: 36.7, note: 'Pre-Spinal', createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:00:18' },
-            { id: 'v22', time: '09:10', sbp: 104, dbp: 62, hr: 94, spo2: 99, etco2: 0, temp: 36.6, note: 'Post-Spinal Bupivacaine 10mg', createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:10:44' }
-          ],
-          drugs: [
-            { id: 'd21', time: '09:05', name: 'Bupivacaine Heavy 0.5%', dose: '10', unit: 'mg', route: 'Intratekal', createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:05:19' },
-            { id: 'd22', time: '09:11', name: 'Ephedrine', dose: '10', unit: 'mg', route: 'IV Bolus', createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:11:08' }
-          ],
-          fluids: [
-            { id: 'f21', time: '09:00', dir: 'IN', name: 'Ringer Laktat Co-loading', vol: 500, createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:00:30' }
-          ],
-          events: [
-            { id: 'e21', time: '09:05', desc: 'Injeksi Spinal L3-L4 lancar, LCS jernih', createdBy: 'Ns. Dimas Suryo, S.Kep', inputAt: '09:05:51' }
-          ],
-          handovers: [],
-          sbar: { s: '', b: '', a: '', r: '' },
-          pacuHistory: [],
-          signatureDataUrl: null,
-          signatureMeta: null,
-          lastVitalTimestamp: Date.now()
-        }
-      ]
+      cases: []
     };
+
+    // =========================================================================
+    // KONSTANTA BARU: demo lama, fase obat, pelumpuh otot
+    // =========================================================================
+    const DEMO_CASE_RM = { 'case-1': '12-84-90', 'case-2': '14-09-22' };
+    const DRUG_PHASES = { pre: 'Pre-op', induksi: 'Induksi', intra: 'Intra-op', post: 'Post-op' };
+    // Pelumpuh otot (neuromuscular blocker): saat dicatat, timer anestesi otomatis berjalan
+    const MUSCLE_RELAXANTS = ['rocuronium', 'vecuronium', 'atracurium', 'cisatracurium', 'pancuronium', 'mivacurium',
+      'succinylcholine', 'suxamethonium', 'suksinilkolin', 'scoline', 'esmeron', 'norcuron', 'tracrium', 'nimbex'];
+    function isMuscleRelaxant(name) {
+      const n = String(name || '').toLowerCase();
+      return MUSCLE_RELAXANTS.some(m => n.includes(m));
+    }
+
+    // =========================================================================
+    // PENYIMPANAN TAHAN LAMA: localStorage + cermin IndexedDB (cadangan)
+    // =========================================================================
+    const AUDIT_KEY = 'intra_obs_audit_v1';
+    const AUDIT_MAX = 20000;       // batas total di memori / IndexedDB
+    const AUDIT_LS_TAIL = 1500;    // yang disalin ke localStorage (sisanya ada di IndexedDB)
+    const IDB_NAME = 'intra_obs_db_v1';
+    const IDB_STORE = 'kv';
+    let lastLocalSaveAt = null;
+    let idbTimer = null;
+    let auditDirty = false;
+
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('IDB_UNAVAILABLE')); return; }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore(IDB_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbSet(key, value) {
+      try {
+        const db = await idbOpen();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        });
+      } catch (e) { return false; }
+    }
+    async function idbGet(key) {
+      try {
+        const db = await idbOpen();
+        return await new Promise((resolve, reject) => {
+          const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => { db.close(); resolve(req.result); };
+          req.onerror = () => { db.close(); reject(req.error); };
+        });
+      } catch (e) { return null; }
+    }
+    function scheduleIdbMirror() {
+      clearTimeout(idbTimer);
+      idbTimer = setTimeout(flushIdbMirror, 400);
+    }
+    function flushIdbMirror() {
+      clearTimeout(idbTimer);
+      try {
+        idbSet('state', JSON.stringify(state));
+        idbSet('audit', JSON.stringify(auditLog));
+      } catch (e) {}
+    }
+
+    // Pulihkan dari cadangan IndexedDB bila localStorage kosong / lebih lama (mis. dibersihkan browser)
+    async function restoreFromIdb() {
+      try {
+        const rawState = await idbGet('state');
+        if (rawState) {
+          const idbState = JSON.parse(rawState);
+          if ((Number(idbState.savedAt) || 0) > (Number(state.savedAt) || 0)) {
+            const keepTab = state.activeTab;
+            state = normalizeState(idbState);
+            if (!state.activeTab) state.activeTab = keepTab;
+            auditShadow = buildAuditShadow(state);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            refreshAllViews();
+            showToast('Data lokal dipulihkan dari cadangan penyimpanan perangkat', 'warn');
+          }
+        }
+        const rawAudit = await idbGet('audit');
+        if (rawAudit) {
+          const arr = JSON.parse(rawAudit);
+          if (Array.isArray(arr)) {
+            const have = new Set(auditLog.map(a => a.id));
+            let added = false;
+            arr.forEach(a => { if (a && a.id && !have.has(a.id)) { auditLog.push(a); added = true; } });
+            if (added) {
+              auditLog.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+              persistAuditLog();
+              if (state.activeTab === 'log') renderActivityLog();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function requestPersistentStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // JEJAK AUDIT AKTIVITAS — tersimpan lokal (append-only), terpisah dari data kasus
+    // Dibuat otomatis dengan membandingkan kondisi kasus sebelum/sesudah setiap penyimpanan.
+    // =========================================================================
+    const AUDIT_COLLECTIONS = [
+      ['vitals', 'Vital Sign'], ['drugs', 'Obat'], ['fluids', 'Cairan'], ['events', 'Kejadian'],
+      ['handovers', 'Operan ID'], ['pacuHistory', 'Skor PACU'], ['askep', 'Asuhan Keperawatan']
+    ];
+    const AUDIT_FIELD_LABELS = {
+      name: 'Nama', rm: 'No. RM', age: 'Umur', weight: 'BB', asa: 'ASA', allergy: 'Alergi', procedure: 'Tindakan',
+      span: 'SpAn', surgeon: 'Operator', nurse: 'Perawat', nurseCode: 'Kode perawat',
+      type: 'Jenis teknik', airway: 'Jalan napas', vent: 'Ventilasi', line: 'Akses', linesJson: 'Akses', pos: 'Posisi',
+      cl: 'Cormack-Lehane', attempts: 'Percobaan intubasi', punctureSite: 'Lokasi tusukan', needle: 'Jarum', blockLevel: 'Level blok'
+    };
+
+    function loadAuditLog() {
+      try {
+        const a = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
+        return Array.isArray(a) ? a : [];
+      } catch (e) { return []; }
+    }
+    function persistAuditLog() {
+      if (auditLog.length > AUDIT_MAX) auditLog = auditLog.slice(auditLog.length - AUDIT_MAX);
+      try {
+        localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLog.slice(-AUDIT_LS_TAIL)));
+      } catch (e) {
+        try { localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLog.slice(-300))); } catch (e2) {}
+      }
+      scheduleIdbMirror();
+    }
+
+    function auditSummary(k, r) {
+      if (!r) return '';
+      switch (k) {
+        case 'vitals': return `TD ${r.sbp}/${r.dbp}, HR ${r.hr}, SpO₂ ${r.spo2}% (jam ${r.time})`;
+        case 'drugs': return `${r.name} ${r.dose} ${r.unit}${r.route ? ', ' + r.route : ''}${r.phase ? ' • ' + (DRUG_PHASES[r.phase] || r.phase) : ''}${r.cat === 'antibiotik' ? ' • Antibiotik profilaksis' : ''} (jam ${r.time})`;
+        case 'fluids': return `${r.dir} ${r.name} ${r.vol} mL (jam ${r.time})`;
+        case 'events': return `${r.desc} (jam ${r.time})`;
+        case 'handovers': return `${r.from} → ${r.to}`;
+        case 'pacuHistory': return `${r.scaleName}: skor ${r.score}`;
+        case 'askep': return `${r.dxCode || ''} ${r.dxLabel || ''}${r.evaluasi ? ' • evaluasi: ' + r.evaluasi : ''}`.trim();
+        default: return String(r.id || '');
+      }
+    }
+
+    function auditSnapCase(c) {
+      const snap = {
+        arrays: {},
+        patient: JSON.stringify(c.patient || {}),
+        technique: JSON.stringify(c.technique || {}),
+        signIn: JSON.stringify(c.signIn || {}),
+        timerOn: !!c.timerStartedAt,
+        signed: !!c.signatureDataUrl
+      };
+      AUDIT_COLLECTIONS.forEach(([k]) => {
+        const m = {};
+        (c[k] || []).forEach(r => { m[r.id] = r.editedAt || ''; });
+        snap.arrays[k] = m;
+      });
+      return snap;
+    }
+    function buildAuditShadow(st) {
+      const m = {};
+      (st.cases || []).forEach(c => { m[c.id] = auditSnapCase(c); });
+      return m;
+    }
+    // Panggil setelah data berubah karena sinkronisasi (bukan aksi perawat) agar tidak tercatat dobel
+    function refreshAuditShadow() { auditShadow = buildAuditShadow(state); }
+
+    function auditChangedFields(a, b) {
+      let pa = {}, pb = {};
+      try { pa = JSON.parse(a); } catch (e) {}
+      try { pb = JSON.parse(b); } catch (e) {}
+      return [...new Set([...Object.keys(pa), ...Object.keys(pb)])]
+        .filter(f => String(pa[f] ?? '') !== String(pb[f] ?? ''));
+    }
+
+    function auditAdd(e, c) {
+      const nurse = getActiveNurseInfo();
+      const rec = {
+        id: makeId('au'),
+        ts: Date.now(),
+        date: todayLabel(),
+        time: nowHHMMSS(),
+        caseId: c ? c.id : '',
+        rm: c ? String(c.patient.rm || '') : '',
+        patient: c ? String(c.patient.name || '') : '',
+        user: (typeof authSession !== 'undefined' && authSession) ? authSession.email : '',
+        nurse: e.by || nurse.name,
+        cat: e.cat,
+        action: e.action,
+        detail: e.detail,
+        ref: e.ref || ''
+      };
+      if (e.coalesce) {
+        // Perubahan beruntun pada kolom yang sama (mengetik) digabung jadi satu baris
+        const last = auditLog[auditLog.length - 1];
+        if (last && last.coalesce === e.coalesce && last.caseId === rec.caseId && rec.ts - last.ts < 90000) {
+          last.fields = [...new Set([...(last.fields || []), ...(e.fields || [])])];
+          last.detail = e.prefix + last.fields.join(', ');
+          last.ts = rec.ts; last.time = rec.time;
+          auditDirty = true;
+          return;
+        }
+        rec.coalesce = e.coalesce;
+        rec.fields = e.fields || [];
+      }
+      auditLog.push(rec);
+      auditDirty = true;
+    }
+
+    // Catat aktivitas non-data (login, kunci, ekspor, dll.)
+    function logAudit(cat, action, detail, c) {
+      try {
+        auditAdd({ cat, action, detail }, c === undefined ? (hasActiveCase() ? getActiveCase() : null) : c);
+        persistAuditLog();
+        if (state.activeTab === 'log' && typeof renderActivityLog === 'function') renderActivityLog();
+      } catch (e) {}
+    }
+
+    function auditDiff() {
+      const seen = new Set();
+      state.cases.forEach(c => {
+        seen.add(c.id);
+        const prev = auditShadow[c.id];
+        const cur = auditSnapCase(c);
+        if (!prev) {
+          auditShadow[c.id] = cur;
+          auditAdd({ cat: 'pasien', action: 'tambah', detail: `Pasien baru dibuat: ${c.patient.name} (RM ${c.patient.rm})` }, c);
+          return;
+        }
+        AUDIT_COLLECTIONS.forEach(([k, label]) => {
+          const pm = prev.arrays[k] || {};
+          const cm = cur.arrays[k] || {};
+          (c[k] || []).forEach(r => {
+            if (!(r.id in pm)) auditAdd({ cat: k, action: 'tambah', detail: `${label}: ${auditSummary(k, r)}`, ref: r.id, by: r.createdBy }, c);
+            else if ((r.editedAt || '') !== pm[r.id]) auditAdd({ cat: k, action: 'ubah', detail: `${label} direvisi: ${auditSummary(k, r)}`, ref: r.id, by: r.editedBy }, c);
+          });
+          Object.keys(pm).forEach(id => {
+            if (!(id in cm)) {
+              const t = (c.tombstones || {})[id];
+              auditAdd({ cat: k, action: 'hapus', detail: `${label} dihapus: ${t && t.item ? auditSummary(k, t.item) : id}`, ref: id, by: t && t.by }, c);
+            }
+          });
+        });
+        const lbl = f => AUDIT_FIELD_LABELS[f] || f;
+        if (prev.patient !== cur.patient) {
+          const f = auditChangedFields(prev.patient, cur.patient).map(lbl);
+          if (f.length) auditAdd({ cat: 'pasien', action: 'ubah', coalesce: 'patient', prefix: 'Data pasien diubah: ', fields: f, detail: 'Data pasien diubah: ' + f.join(', ') }, c);
+        }
+        if (prev.technique !== cur.technique) {
+          const f = [...new Set(auditChangedFields(prev.technique, cur.technique).map(lbl))];
+          if (f.length) auditAdd({ cat: 'teknik', action: 'ubah', coalesce: 'technique', prefix: 'Teknik anestesi diubah: ', fields: f, detail: 'Teknik anestesi diubah: ' + f.join(', ') }, c);
+        }
+        if (prev.signIn !== cur.signIn) {
+          let ps = {}, cs = {};
+          try { ps = JSON.parse(prev.signIn); cs = JSON.parse(cur.signIn); } catch (e) {}
+          auditChangedFields(prev.signIn, cur.signIn).forEach(f => {
+            auditAdd({ cat: 'signin', action: 'ubah', detail: `Sign-In "${f}": ${cs[f] ? 'dicentang' : 'tidak dicentang'}` }, c);
+          });
+        }
+        if (!prev.timerOn && cur.timerOn) auditAdd({ cat: 'timer', action: 'ubah', detail: 'Timer anestesi dimulai / dilanjutkan' }, c);
+        if (prev.timerOn && !cur.timerOn) auditAdd({ cat: 'timer', action: 'ubah', detail: 'Timer anestesi dijeda' }, c);
+        if (!prev.signed && cur.signed) auditAdd({ cat: 'laporan', action: 'ubah', detail: 'Laporan disahkan dengan tanda tangan' }, c);
+        auditShadow[c.id] = cur;
+      });
+      Object.keys(auditShadow).forEach(id => {
+        if (!seen.has(id)) { delete auditShadow[id]; auditAdd({ cat: 'pasien', action: 'hapus', detail: `Kasus dihapus dari perangkat (${id})` }, null); }
+      });
+      if (auditDirty) { auditDirty = false; persistAuditLog(); }
+    }
+
+    // =========================================================================
+    // KASUS KOSONG: tidak ada pasien aktif sampai perawat memilih / membuat pasien
+    // =========================================================================
+    function makeEmptyCase() {
+      return normalizeCase({
+        id: 'case-empty', date: '',
+        patient: { name: '', rm: '', age: '', weight: '', asa: 'ASA I', allergy: '', procedure: '', span: '', surgeon: '', nurse: '', nurseCode: '' },
+        signIn: {},
+        technique: { type: 'GA - ETT (General Anesthesia)', airway: '', vent: '', line: '', linesJson: '', pos: '' },
+        vitals: [], drugs: [], fluids: [], events: [], handovers: [], askep: [], pacuHistory: []
+      });
+    }
+    function hasActiveCase() {
+      return state.cases.some(c => c.id === state.activeCaseId);
+    }
+    function requireActiveCase() {
+      if (hasActiveCase()) return true;
+      showToast('Belum ada pasien aktif. Buat atau pilih pasien dulu.', 'warn');
+      return false;
+    }
 
     let state = loadState();
     let fbConfig = loadFirebaseConfig();
     let lockCfg = loadLockConfig();
+    let auditLog = loadAuditLog();
+    let auditShadow = buildAuditShadow(state);
     let appLocked = false;
     let idleLockTimer = null;
     let hiddenSinceTs = null;
@@ -1624,7 +1986,7 @@
 
     function normalizeCase(c) {
       c.patient = c.patient && typeof c.patient === 'object' ? c.patient : {};
-      ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory'].forEach(k => {
+      ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory', 'askep'].forEach(k => {
         c[k] = toArray(c[k]).filter(x => x && isSafeId(x.id));
       });
       c.signIn = c.signIn && typeof c.signIn === 'object' ? c.signIn : {};
@@ -1650,11 +2012,13 @@
         if (!isSafeId(out.id)) out.id = makeId('st');
         return out;
       });
-      s.cases = toArray(s.cases).filter(c => c && isSafeId(c.id)).map(normalizeCase);
-      if (!s.cases.length) {
-        s.cases = JSON.parse(JSON.stringify(DEFAULT_STATE.cases)).map(normalizeCase);
-      }
-      if (!s.cases.some(c => c.id === s.activeCaseId)) s.activeCaseId = s.cases[0].id;
+      // Data demo bawaan versi lama (Tn. Budi Santoso / Ny. Siti Aminah) dibuang otomatis
+      s.cases = toArray(s.cases)
+        .filter(c => c && isSafeId(c.id))
+        .filter(c => !(DEMO_CASE_RM[c.id] && c.patient && c.patient.rm === DEMO_CASE_RM[c.id]))
+        .map(normalizeCase);
+      // Tanpa kasus aktif = halaman awal kosong (tidak ada pasien yang otomatis terbuka)
+      if (!s.cases.some(c => c.id === s.activeCaseId)) s.activeCaseId = null;
       return s;
     }
 
@@ -1751,6 +2115,7 @@
         return;
       }
       appLocked = true;
+      logAudit('akun', 'sistem', 'Aplikasi dikunci');
       clearIdleLockTimer();
       closeModal();
       closeDrawer();
@@ -1793,7 +2158,9 @@
       if (hash === lockCfg.pinHash) {
         errEl.textContent = '';
         hideLockOverlay();
+        logAudit('akun', 'sistem', 'Aplikasi dibuka dengan PIN');
       } else {
+        logAudit('akun', 'sistem', 'Percobaan PIN salah');
         errEl.textContent = 'PIN salah, coba lagi.';
         input.value = '';
         input.focus();
@@ -1810,6 +2177,7 @@
       if (lockCfg.recoveryHash && hash === lockCfg.recoveryHash) {
         errEl.textContent = '';
         hideLockOverlay();
+        logAudit('akun', 'sistem', 'Aplikasi dibuka dengan kode pemulihan');
         showToast('Masuk dengan kode pemulihan — segera atur PIN baru.', 'warn');
         setTimeout(() => openLockSettingsModal(), 300);
       } else {
@@ -1941,10 +2309,14 @@
     }
 
     function persistState() {
+      state.savedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        lastLocalSaveAt = Date.now();
+        scheduleIdbMirror();
         return true;
       } catch (e) {
+        scheduleIdbMirror(); // tetap tersimpan di IndexedDB bila localStorage penuh
         if (!persistWarned) {
           persistWarned = true;
           showToast('Penyimpanan lokal penuh/gagal — segera ekspor CSV!', 'error');
@@ -1954,14 +2326,15 @@
     }
 
     function saveState(triggerSync = true) {
+      try { auditDiff(); } catch (e) {}
       persistState();
-      if (triggerSync && fbConfig.enabled && fbConfig.databaseURL) {
+      if (triggerSync && state.activeCaseId && fbConfig.enabled && fbConfig.databaseURL) {
         scheduleSync();
       }
     }
 
     function getActiveCase() {
-      return state.cases.find(c => c.id === state.activeCaseId) || state.cases[0];
+      return state.cases.find(c => c.id === state.activeCaseId) || makeEmptyCase();
     }
 
     function getActiveNurseInfo() {
@@ -2026,7 +2399,7 @@
     // =========================================================================
     // FIREBASE REALTIME DATABASE SYNC (units/{KodeUnit}/cases/{caseId})
     // =========================================================================
-    const SYNC_ARRAYS = ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory'];
+    const SYNC_ARRAYS = ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory', 'askep'];
 
     // Gabungkan per id. Entri yang sudah dihapus (tombstone) tidak dihidupkan kembali.
     // Bila id sama di dua sisi, yang updatedAt-nya lebih baru menang (seri: lokal).
@@ -2119,6 +2492,7 @@
         fluids: mapArr(c.fluids),
         events: mapArr(c.events),
         handovers: mapArr(c.handovers),
+        askep: mapArr(c.askep),
         sbar: { ...c.sbar },
         pacuHistory: mapArr(c.pacuHistory),
         tombstones: c.tombstones || {},
@@ -2155,6 +2529,7 @@
     }
 
     async function syncActiveCaseToFirebase(manual = false, opts = {}) {
+      if (!hasActiveCase()) { updateSyncStatusUI(); return; } // halaman awal kosong: tidak ada yang disinkronkan
       if (!fbConfig.enabled || !fbConfig.databaseURL) {
         updateSyncStatusUI('local');
         return;
@@ -2175,7 +2550,7 @@
       updateSyncStatusUI('syncing');
       const c = getActiveCase();
       const snapshot = () => JSON.stringify([
-        c.vitals, c.drugs, c.fluids, c.events, c.handovers, c.pacuHistory, c.tombstones,
+        c.vitals, c.drugs, c.fluids, c.events, c.handovers, c.pacuHistory, c.askep, c.tombstones,
         c.patient, c.technique, c.signIn, c.sbar, c.timerSeconds, c.timerStartedAt,
         c.metaUpdatedAt, c.signatureDataUrl ? c.signatureDataUrl.length : 0
       ]);
@@ -2196,7 +2571,7 @@
         }
         if (!getRes.ok) throw new Error(`HTTP ${getRes.status}`);
         const remote = await getRes.json();
-        if (remote && typeof remote === 'object') mergeRemoteCase(c, remote);
+        if (remote && typeof remote === 'object') { mergeRemoteCase(c, remote); refreshAuditShadow(); }
 
         // 2. Kirim hasil gabungan
         const putRes = await fetch(casePath + authQuery, {
@@ -2244,7 +2619,7 @@
       if (sDot) sDot.className = `w-2 h-2 rounded-full shrink-0 ${cfg.dot}`;
       if (bDot) bDot.className = `w-1.5 h-1.5 rounded-full ${cfg.dot}`;
       if (bText) bText.textContent = cfg.label;
-      if (mStatus) mStatus.textContent = cfg.desc;
+      if (mStatus) mStatus.textContent = cfg.desc + (lastLocalSaveAt ? ` • Tersimpan lokal ${new Date(lastLocalSaveAt).toTimeString().slice(0, 8)}` : '');
     }
 
     window.addEventListener('online', () => {
@@ -2466,8 +2841,13 @@
         document.getElementById('login-password').value = '';
         hideLoginScreen();
         updateAuthUI();
+        // Setelah login: halaman awal kosong. Data pasien tetap tersimpan lokal dan bisa dipilih lagi.
+        state.activeCaseId = null;
+        saveState(false);
+        refreshAllViews();
+        switchMainTab('intraop');
+        logAudit('akun', 'sistem', 'Login: ' + authSession.email, null);
         showToast('Masuk sebagai ' + authSession.email);
-        if (fbConfig.enabled && fbConfig.databaseURL) syncActiveCaseToFirebase(false, { refresh: true });
       } catch (err) {
         errEl.textContent = authErrorText(err.message);
         if (err.message === 'NO_API_KEY' || err.message === 'API' || err.message === 'API_KEY_INVALID') {
@@ -2539,6 +2919,10 @@
     }
 
     function doLogout(notice) {
+      const who = authSession ? authSession.email : '-';
+      state.activeCaseId = null;
+      saveState(false);
+      logAudit('akun', 'sistem', 'Logout: ' + who, null);
       authSession = null;
       fbAuth = null;
       saveAuthSession();
@@ -2633,6 +3017,7 @@
       if (tab === 'pacu') renderPacuTab();
       if (tab === 'log') renderAuditTimeline();
       if (tab === 'laporan') renderLaporanTab();
+      applyEmptyState();
     }
 
     function setIntraPhase(phase) {
@@ -2762,6 +3147,7 @@
     }
 
     function toggleAnesTimer() {
+      if (!requireActiveCase()) return;
       const c = getActiveCase();
       if (c.timerStartedAt) {
         c.timerSeconds = getElapsedSeconds(c);
@@ -2786,8 +3172,8 @@
       const p = c.patient;
       const activeNurse = getActiveNurseInfo();
 
-      document.getElementById('hdr-patient-name').textContent = p.name || 'Pasien Tanpa Nama';
-      document.getElementById('hdr-asa-badge').textContent = p.asa || 'ASA I';
+      document.getElementById('hdr-patient-name').textContent = !hasActiveCase() ? 'Belum ada pasien aktif' : (p.name || 'Pasien Tanpa Nama');
+      document.getElementById('hdr-asa-badge').textContent = !hasActiveCase() ? '—' : (p.asa || 'ASA I');
       document.getElementById('hdr-rm').textContent = `RM: ${p.rm || '-'}`;
       document.getElementById('hdr-proc').textContent = p.procedure || '-';
       document.getElementById('hdr-nurse').textContent = activeNurse.name;
@@ -2840,7 +3226,7 @@
       document.getElementById('card-in-fluid').textContent = fb.inVol;
       document.getElementById('card-out-fluid').textContent = fb.ebl + fb.urine;
 
-      const totalLogs = c.vitals.length + c.drugs.length + c.fluids.length + c.events.length + (c.pacuHistory?.length || 0) + (c.handovers?.length || 0);
+      const totalLogs = c.vitals.length + c.drugs.length + c.fluids.length + c.events.length + (c.pacuHistory?.length || 0) + (c.handovers?.length || 0) + (c.askep?.length || 0);
       document.getElementById('desktop-log-badge').textContent = totalLogs;
       check5MinVitalReminder();
     }
@@ -2909,14 +3295,25 @@
         `;
       }).join('');
 
-      document.getElementById('inp-tech-type').value = c.technique.type;
-      document.getElementById('inp-tech-airway').value = c.technique.airway;
-      document.getElementById('inp-tech-vent').value = c.technique.vent;
+      const typeSel = document.getElementById('inp-tech-type');
+      const tType = c.technique.type || 'GA - ETT (General Anesthesia)';
+      // Jenis teknik yang tidak ada di daftar (data lama) tetap ditampilkan, bukan dikosongkan
+      if (![...typeSel.options].some(o => o.value === tType)) typeSel.add(new Option(tType, tType));
+      typeSel.value = tType;
+      document.getElementById('inp-tech-airway').value = c.technique.airway || '';
+      document.getElementById('inp-tech-vent').value = c.technique.vent || '';
+      document.getElementById('inp-tech-cl').value = c.technique.cl || '';
+      document.getElementById('inp-tech-attempts').value = c.technique.attempts || '';
+      document.getElementById('inp-tech-puncture').value = c.technique.punctureSite || '';
+      document.getElementById('inp-tech-needle').value = c.technique.needle || '';
+      document.getElementById('inp-tech-block').value = c.technique.blockLevel || '';
+      applyTechProfile(tType);
       renderTechLines();
-      document.getElementById('inp-tech-pos').value = c.technique.pos;
+      document.getElementById('inp-tech-pos').value = c.technique.pos || '';
     }
 
     function syncPatientForm() {
+      if (!requireActiveCase()) return;
       const c = getActiveCase();
       c.patient.name = document.getElementById('inp-pt-name').value;
       c.patient.rm = document.getElementById('inp-pt-rm').value;
@@ -2936,6 +3333,7 @@
     }
 
     function toggleSignInItem(key) {
+      if (!requireActiveCase()) return;
       const c = getActiveCase();
       c.signIn[key] = !c.signIn[key];
       touchMeta(c);
@@ -3035,13 +3433,59 @@
     }
 
     function syncTechForm() {
+      if (!requireActiveCase()) return;
       const c = getActiveCase();
-      c.technique.type = document.getElementById('inp-tech-type').value;
-      c.technique.airway = document.getElementById('inp-tech-airway').value;
-      c.technique.vent = document.getElementById('inp-tech-vent').value;
-      c.technique.pos = document.getElementById('inp-tech-pos').value;
+      const v = id => document.getElementById(id).value;
+      c.technique.type = v('inp-tech-type');
+      c.technique.airway = v('inp-tech-airway');
+      c.technique.vent = v('inp-tech-vent');
+      c.technique.cl = v('inp-tech-cl');
+      c.technique.attempts = v('inp-tech-attempts');
+      c.technique.punctureSite = v('inp-tech-puncture');
+      c.technique.needle = v('inp-tech-needle');
+      c.technique.blockLevel = v('inp-tech-block');
+      c.technique.pos = v('inp-tech-pos');
+      applyTechProfile(c.technique.type);
       touchMeta(c);
       saveState();
+    }
+
+    // Label, contoh isian, dan kolom detail menyesuaikan jenis teknik anestesi
+    const TECH_PROFILES = {
+      'GA - ETT (General Anesthesia)': { kind: 'ga', airway: 'Alat Jalan Napas & Ukuran', airwayPh: 'ETT Kinking No. 7.5, Cuff 20 cmH2O, Batas 21 cm', vent: 'Mode Ventilasi & Gas', ventPh: 'VCV TV 450 mL, RR 12, PEEP 5, Sevoflurane 2%' },
+      'GA - LMA': { kind: 'ga', airway: 'LMA (Jenis & Ukuran)', airwayPh: 'LMA Supreme No. 4, Cuff 60 cmH2O', vent: 'Mode Ventilasi & Gas', ventPh: 'PSV / SIMV, Sevoflurane 2%' },
+      'GA - TIVA': { kind: 'ga', airway: 'Jalan Napas (ETT / LMA / Sungkup)', airwayPh: 'ETT No. 7.0 atau LMA No. 4', vent: 'Ventilasi & Agen TIVA', ventPh: 'VCV TV 450 mL RR 12; Propofol TCI Ce 3, Remifentanil' },
+      'Regional - Spinal (SAB)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, tanpa sedasi', puncture: 'Level Tusukan & Posisi' },
+      'Regional - Epidural': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman Ruang Epidural' },
+      'Combined Spinal-Epidural (CSE)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman' },
+      'Blok Saraf Perifer (USG Guided)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 2 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, sedasi ringan', puncture: 'Jenis / Lokasi Blok' },
+      'MAC / Sedasi Dalam': { kind: 'mac', airway: 'Oksigenasi & Jalan Napas', airwayPh: 'Nasal kanul O₂ 4 lpm, capnografi (+)', vent: 'Agen Sedasi & Level Sedasi', ventPh: 'Propofol titrasi, RASS -3' }
+    };
+    function applyTechProfile(type) {
+      const pr = TECH_PROFILES[type] || TECH_PROFILES['GA - ETT (General Anesthesia)'];
+      const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      const setPh = (id, t) => { const el = document.getElementById(id); if (el) el.placeholder = t; };
+      setTxt('tech-airway-label', pr.airway); setPh('inp-tech-airway', pr.airwayPh);
+      setTxt('tech-vent-label', pr.vent); setPh('inp-tech-vent', pr.ventPh);
+      setTxt('tech-puncture-label', pr.puncture || 'Level / Lokasi Tusukan');
+      document.getElementById('tech-ga-extra').classList.toggle('hidden', pr.kind !== 'ga');
+      document.getElementById('tech-reg-extra').classList.toggle('hidden', pr.kind !== 'reg');
+    }
+    // Ringkasan teknik untuk laporan
+    function techDetailText(c) {
+      const t = c.technique || {};
+      const pr = TECH_PROFILES[t.type] || {};
+      const parts = [];
+      if (pr.kind === 'ga') {
+        if (t.airway) parts.push(t.airway);
+        if (t.cl) parts.push('Cormack-Lehane ' + t.cl.replace('Grade ', ''));
+        if (t.attempts) parts.push('percobaan ' + t.attempts);
+      } else if (pr.kind === 'reg') {
+        if (t.punctureSite) parts.push(t.punctureSite);
+        if (t.needle) parts.push(t.needle);
+        if (t.blockLevel) parts.push('blok ' + t.blockLevel);
+      } else if (t.airway) parts.push(t.airway);
+      return t.type + (parts.length ? ' (' + parts.join('; ') + ')' : '');
     }
 
     // =========================================================================
@@ -3083,6 +3527,7 @@
     }
 
     function addVitalRecord(time, sbp, dbp, hr, spo2, etco2, temp, note) {
+      if (!requireActiveCase()) return false;
       const c = getActiveCase();
       const rec = {
         time,
@@ -3141,7 +3586,8 @@
         document.getElementById('d-name').value,
         document.getElementById('d-dose').value,
         document.getElementById('d-unit').value,
-        document.getElementById('d-route').value
+        document.getElementById('d-route').value,
+        document.getElementById('d-phase').value
       );
       if (ok) {
         document.getElementById('d-name').value = '';
@@ -3149,7 +3595,8 @@
       }
     }
 
-    function addDrugRecord(time, name, dose, unit, route) {
+    function addDrugRecord(time, name, dose, unit, route, phase, cat) {
+      if (!requireActiveCase()) return false;
       const c = getActiveCase();
       const nm = String(name || '').trim();
       const dz = parseNum(dose);
@@ -3161,6 +3608,7 @@
         return false;
       }
       const audit = makeAuditMeta();
+      const ph = DRUG_PHASES[phase] ? phase : 'intra';
       c.drugs.push({
         id: makeId('d'),
         ts: Date.now(),
@@ -3169,13 +3617,369 @@
         dose: String(dz),
         unit,
         route,
+        phase: ph,
+        ...(cat ? { cat } : {}),
         createdBy: audit.createdBy,
         inputAt: audit.inputAt
       });
+      // Pelumpuh otot dicatat => timer anestesi otomatis berjalan (hanya bila belum pernah dimulai)
+      let autoTimer = false;
+      if (isMuscleRelaxant(nm) && !c.timerStartedAt && !(c.timerSeconds > 0)) {
+        c.timerSeconds = 0;
+        c.timerStartedAt = Date.now();
+        c.timerRunning = true;
+        c.lastVitalTimestamp = Date.now();
+        c.events.push({
+          id: makeId('e'), ts: Date.now(), time,
+          desc: `Timer anestesi mulai otomatis (pelumpuh otot: ${nm})`,
+          createdBy: audit.createdBy, inputAt: audit.inputAt
+        });
+        touchMeta(c);
+        autoTimer = true;
+      }
       saveState();
       refreshAllViews();
-      showToast(`Obat ${nm} dicatat (${audit.createdBy})`);
+      showToast(autoTimer ? `Obat ${nm} dicatat • Timer anestesi dimulai` : `Obat ${nm} dicatat (${audit.createdBy})`);
       return true;
+    }
+
+
+    // =========================================================================
+    // ASUHAN KEPERAWATAN INTRA-ANESTESI — SDKI / SLKI / SIKI (PPNI)
+    // =========================================================================
+    const ASKEP_EVAL_LABEL = { belum: 'Belum teratasi', sebagian: 'Teratasi sebagian', teratasi: 'Teratasi' };
+
+    const ASKEP_CATALOG = [
+      { code: 'D.0001', label: 'Bersihan Jalan Napas Tidak Efektif', type: 'aktual', hint: 'mis. adanya jalan napas buatan, efek agen farmakologis (anestesi), hipersekresi',
+        slki: { code: 'L.01001', label: 'Bersihan Jalan Napas', expect: 'meningkat', kriteria: ['Produksi sputum menurun', 'Suara napas tambahan (mengi/ronkhi) menurun', 'Frekuensi napas membaik', 'Pola napas membaik'] },
+        siki: [
+          { code: 'I.01011', label: 'Manajemen Jalan Napas', tindakan: ['Monitor pola napas, bunyi napas, dan sputum', 'Pertahankan kepatenan jalan napas (head-tilt/chin-lift/jaw-thrust)', 'Lakukan penghisapan (suction) bila sekret meningkat', 'Sediakan suction aktif di dekat meja operasi', 'Berikan oksigen sesuai kebutuhan'] },
+          { code: 'I.01014', label: 'Pemantauan Respirasi', tindakan: ['Monitor frekuensi, irama, dan kedalaman napas', 'Monitor SpO₂ dan EtCO₂', 'Auskultasi bunyi napas', 'Monitor tekanan cuff / posisi jalan napas buatan'] }
+        ] },
+      { code: 'D.0005', label: 'Pola Napas Tidak Efektif', type: 'aktual', hint: 'mis. depresi pusat pernapasan, efek agen farmakologis, hambatan upaya napas',
+        slki: { code: 'L.01004', label: 'Pola Napas', expect: 'membaik', kriteria: ['Frekuensi napas membaik', 'Kedalaman napas membaik', 'Penggunaan otot bantu napas menurun', 'Dispnea menurun'] },
+        siki: [
+          { code: 'I.01014', label: 'Pemantauan Respirasi', tindakan: ['Monitor frekuensi, irama, dan kedalaman napas', 'Monitor SpO₂ dan EtCO₂', 'Monitor adanya sumbatan jalan napas', 'Dokumentasikan hasil pemantauan'] },
+          { code: 'I.01011', label: 'Manajemen Jalan Napas', tindakan: ['Pertahankan kepatenan jalan napas', 'Posisikan pasien untuk memaksimalkan ventilasi', 'Berikan oksigen sesuai kebutuhan', 'Kolaborasi bantuan ventilasi bila perlu'] }
+        ] },
+      { code: 'D.0006', label: 'Risiko Aspirasi', type: 'risiko', hint: 'mis. efek agen farmakologis, penurunan kesadaran, peningkatan residu lambung',
+        slki: { code: 'L.01006', label: 'Tingkat Aspirasi', expect: 'menurun', kriteria: ['Tingkat kesadaran meningkat', 'Kemampuan menelan meningkat', 'Dispnea menurun'] },
+        siki: [
+          { code: 'I.01018', label: 'Pencegahan Aspirasi', tindakan: ['Monitor tingkat kesadaran, refleks batuk/muntah', 'Pastikan status puasa sesuai standar', 'Posisikan sesuai kebutuhan saat induksi dan ekstubasi', 'Siapkan suction aktif'] },
+          { code: 'I.01011', label: 'Manajemen Jalan Napas', tindakan: ['Pertahankan kepatenan jalan napas', 'Lakukan suction bila ada sekret/isi lambung', 'Monitor bunyi napas'] }
+        ] },
+      { code: 'D.0012', label: 'Risiko Perdarahan', type: 'risiko', hint: 'mis. tindakan pembedahan, efek agen farmakologis, gangguan koagulasi',
+        slki: { code: 'L.02017', label: 'Tingkat Perdarahan', expect: 'menurun', kriteria: ['Hemoglobin membaik', 'Hematokrit membaik', 'Tekanan darah membaik', 'Denyut nadi membaik'] },
+        siki: [
+          { code: 'I.02067', label: 'Pencegahan Perdarahan', tindakan: ['Monitor tanda dan gejala perdarahan', 'Monitor Hb/Hct sebelum dan sesudah kehilangan darah', 'Catat volume perdarahan (EBL) secara berkala', 'Kolaborasi pemberian produk darah / obat pengontrol perdarahan bila perlu'] },
+          { code: 'I.02060', label: 'Pemantauan Tanda Vital', tindakan: ['Monitor tekanan darah dan nadi berkala', 'Dokumentasikan hasil pemantauan', 'Laporkan ke dokter anestesi bila di luar rentang'] }
+        ] },
+      { code: 'D.0023', label: 'Hipovolemia', type: 'aktual', hint: 'mis. kehilangan cairan aktif (perdarahan), kekurangan intake cairan',
+        slki: { code: 'L.03028', label: 'Status Cairan', expect: 'membaik', kriteria: ['Frekuensi nadi membaik', 'Tekanan darah membaik', 'Turgor kulit membaik', 'Output urine membaik'] },
+        siki: [
+          { code: 'I.03116', label: 'Manajemen Hipovolemia', tindakan: ['Monitor tanda hipovolemia (nadi meningkat, TD menurun, urine menurun)', 'Berikan cairan intravena sesuai instruksi', 'Hitung kebutuhan cairan dan catat balans', 'Kolaborasi pemberian produk darah bila perlu'] },
+          { code: 'I.03098', label: 'Manajemen Cairan', tindakan: ['Monitor status hidrasi dan hemodinamik', 'Catat intake-output dan hitung balans cairan', 'Monitor produksi urine'] }
+        ] },
+      { code: 'D.0036', label: 'Risiko Ketidakseimbangan Cairan', type: 'risiko', hint: 'mis. prosedur pembedahan mayor, trauma/perdarahan',
+        slki: { code: 'L.03020', label: 'Keseimbangan Cairan', expect: 'meningkat', kriteria: ['Haluaran urin meningkat', 'Tekanan darah membaik', 'Frekuensi nadi membaik', 'Turgor kulit membaik'] },
+        siki: [
+          { code: 'I.03098', label: 'Manajemen Cairan', tindakan: ['Monitor status hidrasi, tekanan darah, dan nadi', 'Catat intake-output dan hitung balans cairan', 'Berikan cairan intravena sesuai kebutuhan', 'Monitor produksi urine'] }
+        ] },
+      { code: 'D.0141', label: 'Risiko Hipotermia Perioperatif', type: 'risiko', hint: 'mis. prosedur pembedahan, anestesi umum, suhu ruangan rendah',
+        slki: { code: 'L.14134', label: 'Termoregulasi', expect: 'membaik', kriteria: ['Menggigil menurun', 'Suhu tubuh membaik', 'Suhu kulit membaik', 'Pucat menurun'] },
+        siki: [
+          { code: 'I.14507', label: 'Manajemen Hipotermia', tindakan: ['Monitor suhu tubuh berkala', 'Hangatkan pasien (selimut, forced-air warmer)', 'Hangatkan cairan intravena dan irigasi', 'Selimuti area tubuh yang tidak dioperasi'] },
+          { code: 'I.14578', label: 'Regulasi Temperatur', tindakan: ['Monitor suhu tubuh pasien', 'Pasang alat pemantau suhu kontinu bila perlu', 'Pertahankan suhu ruang operasi sesuai standar'] }
+        ] },
+      { code: 'D.0077', label: 'Nyeri Akut', type: 'aktual', hint: 'mis. agen pencedera fisik (prosedur operasi)',
+        slki: { code: 'L.08066', label: 'Tingkat Nyeri', expect: 'menurun', kriteria: ['Keluhan nyeri menurun', 'Meringis menurun', 'Gelisah menurun', 'Frekuensi nadi membaik', 'Tekanan darah membaik'] },
+        siki: [
+          { code: 'I.08238', label: 'Manajemen Nyeri', tindakan: ['Identifikasi lokasi, karakteristik, dan intensitas nyeri', 'Monitor respons hemodinamik terhadap nyeri', 'Kolaborasi pemberian analgesik sesuai instruksi dokter anestesi', 'Fasilitasi posisi nyaman'] }
+        ] },
+      { code: 'D.0080', label: 'Ansietas', type: 'aktual', hint: 'mis. krisis situasional, kurang terpapar informasi tentang prosedur',
+        slki: { code: 'L.09093', label: 'Tingkat Ansietas', expect: 'menurun', kriteria: ['Verbalisasi khawatir menurun', 'Perilaku gelisah menurun', 'Perilaku tegang menurun', 'Frekuensi nadi menurun', 'Tekanan darah menurun'] },
+        siki: [
+          { code: 'I.09314', label: 'Reduksi Ansietas', tindakan: ['Identifikasi tingkat ansietas', 'Temani pasien saat induksi dan ciptakan suasana terapeutik', 'Jelaskan prosedur dan sensasi yang akan dialami', 'Ajarkan teknik relaksasi bila perlu'] }
+        ] },
+      { code: 'D.0142', label: 'Risiko Infeksi', type: 'risiko', hint: 'mis. tindakan invasif, prosedur pembedahan',
+        slki: { code: 'L.14137', label: 'Tingkat Infeksi', expect: 'menurun', kriteria: ['Kebersihan tangan meningkat', 'Demam menurun', 'Kemerahan menurun', 'Nyeri menurun'] },
+        siki: [
+          { code: 'I.14539', label: 'Pencegahan Infeksi', tindakan: ['Pertahankan teknik aseptik pada pemasangan akses/alat invasif', 'Cuci tangan sebelum dan sesudah kontak dengan pasien', 'Pastikan antibiotik profilaksis diberikan sesuai indikasi', 'Monitor tanda infeksi lokal pada lokasi akses'] }
+        ] },
+      { code: 'D.0143', label: 'Risiko Jatuh', type: 'risiko', hint: 'mis. efek anestesi / penurunan kesadaran saat transfer pasien',
+        slki: { code: 'L.14138', label: 'Tingkat Jatuh', expect: 'menurun', kriteria: ['Jatuh dari tempat tidur menurun'] },
+        siki: [
+          { code: 'I.14540', label: 'Pencegahan Jatuh', tindakan: ['Pasang pengaman samping (side rail) dan sabuk pengaman meja operasi', 'Kunci roda brankar/meja operasi saat transfer', 'Libatkan tim saat memindahkan pasien'] }
+        ] },
+      { code: 'D.0136', label: 'Risiko Cedera', type: 'risiko', hint: 'mis. posisi operasi, tekanan pada titik tumpu, penggunaan diatermi',
+        slki: { code: 'L.14136', label: 'Tingkat Cedera', expect: 'menurun', kriteria: ['Kejadian cedera menurun', 'Luka/lecet menurun'] },
+        siki: [
+          { code: 'I.14537', label: 'Pencegahan Cedera', tindakan: ['Atur posisi pasien dan beri bantalan pada titik tekan', 'Lindungi mata (eye tape / pelumas)', 'Periksa posisi ekstremitas dan akses secara berkala', 'Pasang plat netral diatermi dengan benar'] }
+        ] }
+    ];
+
+    function askepFillSelect() {
+      const sel = document.getElementById('ak-dx');
+      if (!sel || sel.options.length) return;
+      sel.innerHTML = '<option value="">— Pilih diagnosis —</option>' +
+        ASKEP_CATALOG.map((d, i) => `<option value="${i}">${esc(d.code)} • ${esc(d.label)}</option>`).join('') +
+        '<option value="custom">Diagnosis lain (isi manual)</option>';
+    }
+
+    function askepSelectDx(val) {
+      const box = document.getElementById('ak-detail');
+      const btn = document.getElementById('ak-submit');
+      const cls = 'w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm';
+      const lbl = 'block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1';
+      if (val === '') { box.innerHTML = ''; btn.classList.add('hidden'); return; }
+      btn.classList.remove('hidden');
+      document.getElementById('ak-time').value = nowHHMM();
+
+      if (val === 'custom') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="${lbl}">Kode SDKI</label><input id="ak-m-dxcode" placeholder="D.0000" class="${cls} font-mono"></div>
+            <div class="sm:col-span-2"><label class="${lbl}">Nama diagnosis</label><input id="ak-m-dxlabel" class="${cls}"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="${lbl}">Berhubungan dengan / faktor risiko</label><input id="ak-etiologi" class="${cls}"></div>
+            <div><label class="${lbl}">Tanda & gejala / data pendukung</label><input id="ak-tanda" class="${cls}"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="${lbl}">Kode SLKI</label><input id="ak-m-slkicode" placeholder="L.00000" class="${cls} font-mono"></div>
+            <div class="sm:col-span-2"><label class="${lbl}">Luaran (SLKI) & ekspektasi</label><input id="ak-m-slkilabel" placeholder="mis. Tingkat nyeri menurun" class="${cls}"></div>
+          </div>
+          <div><label class="${lbl}">Kriteria hasil (satu per baris)</label><textarea id="ak-m-kriteria" rows="2" class="${cls}"></textarea></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="${lbl}">Kode SIKI</label><input id="ak-m-sikicode" placeholder="I.00000" class="${cls} font-mono"></div>
+            <div class="sm:col-span-2"><label class="${lbl}">Intervensi (SIKI)</label><input id="ak-m-sikilabel" class="${cls}"></div>
+          </div>
+          <div><label class="${lbl}">Tindakan yang dilakukan (satu per baris)</label><textarea id="ak-m-tindakan" rows="3" class="${cls}"></textarea></div>`;
+        return;
+      }
+
+      const dx = ASKEP_CATALOG[Number(val)];
+      const risk = dx.type === 'risiko';
+      box.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-900/60 text-xs">
+          <span class="font-mono font-extrabold text-cyan-800 dark:text-cyan-300">${esc(dx.code)}</span>
+          <span class="font-bold">${esc(dx.label)}</span>
+          <span class="ml-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-[10px] font-bold">${risk ? 'Risiko' : 'Aktual'}</span>
+        </div>
+        <div class="grid grid-cols-1 ${risk ? '' : 'sm:grid-cols-2'} gap-3">
+          <div><label class="${lbl}">${risk ? 'Dibuktikan dengan (faktor risiko)' : 'Berhubungan dengan (penyebab)'}</label>
+            <input id="ak-etiologi" placeholder="${esc(dx.hint)}" class="${cls}"></div>
+          ${risk ? '' : `<div><label class="${lbl}">Dibuktikan dengan (tanda & gejala)</label><input id="ak-tanda" class="${cls}"></div>`}
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="text-xs font-extrabold">Luaran (SLKI) <span class="font-mono text-teal-700 dark:text-teal-300">${esc(dx.slki.code)}</span> — ${esc(dx.slki.label)} ${esc(dx.slki.expect)}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Kriteria hasil yang ditargetkan:</div>
+          ${dx.slki.kriteria.map((k, i) => `<label class="flex items-start gap-2 text-xs"><input type="checkbox" data-ak-k="${i}" checked class="mt-0.5 w-4 h-4 accent-teal-600"><span>${esc(k)}</span></label>`).join('')}
+        </div>
+        ${dx.siki.map((si, sIdx) => `
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">Intervensi (SIKI) <span class="font-mono text-indigo-700 dark:text-indigo-300">${esc(si.code)}</span> — ${esc(si.label)}</div>
+              <button type="button" onclick="askepToggleAll(${sIdx})" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold shrink-0">Pilih semua</button>
+            </div>
+            ${si.tindakan.map((t, tIdx) => `<label class="flex items-start gap-2 text-xs"><input type="checkbox" data-ak-t="${sIdx}:${tIdx}" class="mt-0.5 w-4 h-4 accent-indigo-600"><span>${esc(t)}</span></label>`).join('')}
+          </div>`).join('')}`;
+    }
+
+    function askepToggleAll(sIdx) {
+      const boxes = [...document.querySelectorAll(`#ak-detail input[data-ak-t^="${sIdx}:"]`)];
+      const all = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !all; });
+    }
+
+    function submitAskep(e) {
+      e.preventDefault();
+      if (!requireActiveCase()) return;
+      const c = getActiveCase();
+      const sel = document.getElementById('ak-dx').value;
+      const val = id => (document.getElementById(id)?.value || '').trim();
+      const time = document.getElementById('ak-time').value || nowHHMM();
+      if (!TIME_RE.test(time)) { showToast('Jam tidak valid (format HH:MM)', 'error'); return; }
+      if (sel === '') { showToast('Pilih diagnosis keperawatan dulu', 'error'); return; }
+      const lines = t => String(t || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      let rec;
+      if (sel === 'custom') {
+        if (!val('ak-m-dxlabel')) { showToast('Nama diagnosis wajib diisi', 'error'); return; }
+        const tind = lines(document.getElementById('ak-m-tindakan').value);
+        if (!tind.length) { showToast('Isi minimal satu tindakan keperawatan', 'error'); return; }
+        rec = {
+          dxCode: val('ak-m-dxcode'), dxLabel: val('ak-m-dxlabel'), dxType: 'manual',
+          slkiCode: val('ak-m-slkicode'), slkiLabel: val('ak-m-slkilabel'),
+          kriteria: lines(document.getElementById('ak-m-kriteria').value),
+          siki: [{ code: val('ak-m-sikicode'), label: val('ak-m-sikilabel'), tindakan: tind }]
+        };
+      } else {
+        const dx = ASKEP_CATALOG[Number(sel)];
+        const kriteria = [...document.querySelectorAll('#ak-detail input[data-ak-k]:checked')].map(b => dx.slki.kriteria[Number(b.dataset.akK)]);
+        const siki = dx.siki.map((si, sIdx) => ({
+          code: si.code, label: si.label,
+          tindakan: [...document.querySelectorAll(`#ak-detail input[data-ak-t^="${sIdx}:"]:checked`)].map(b => si.tindakan[Number(b.dataset.akT.split(':')[1])])
+        })).filter(x => x.tindakan.length);
+        if (!siki.length) { showToast('Pilih minimal satu tindakan keperawatan (SIKI)', 'error'); return; }
+        rec = {
+          dxCode: dx.code, dxLabel: dx.label, dxType: dx.type,
+          slkiCode: dx.slki.code, slkiLabel: `${dx.slki.label} ${dx.slki.expect}`,
+          kriteria, siki
+        };
+      }
+      const audit = makeAuditMeta();
+      (c.askep = c.askep || []).push({
+        id: makeId('ak'), ts: Date.now(), time,
+        ...rec,
+        etiologi: val('ak-etiologi'), tanda: val('ak-tanda'),
+        evaluasi: 'belum', evalNote: '',
+        createdBy: audit.createdBy, inputAt: audit.inputAt
+      });
+      touchMeta(c);
+      saveState();
+      document.getElementById('ak-dx').value = '';
+      askepSelectDx('');
+      refreshAllViews();
+      showToast(`Asuhan keperawatan dicatat (${audit.createdBy})`);
+    }
+
+    function setAskepEval(id, field, value) {
+      const c = getActiveCase();
+      const r = (c.askep || []).find(x => x.id === id);
+      if (!r) return;
+      if ((r[field] || '') === value) return;
+      r[field] = value;
+      const audit = makeAuditMeta();
+      r.editedBy = audit.createdBy;
+      r.editedAt = audit.inputAt;
+      r.updatedAt = Date.now();
+      saveState();
+      if (field === 'evaluasi') { renderAskep(); showToast('Evaluasi diperbarui: ' + ASKEP_EVAL_LABEL[value]); }
+    }
+
+    function renderAskep() {
+      askepFillSelect();
+      const list = document.getElementById('askep-list');
+      if (!list) return;
+      const c = getActiveCase();
+      const items = (c.askep || []).slice().sort((a, b) => cmpRec(b, a));
+      const cnt = document.getElementById('askep-count');
+      if (cnt) cnt.textContent = `${items.length} diagnosis`;
+      if (!items.length) {
+        list.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada asuhan keperawatan tercatat untuk pasien ini.</div>';
+        return;
+      }
+      const evalCls = { belum: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300', sebagian: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300', teratasi: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' };
+      list.innerHTML = items.map(a => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-ok-elevated/60 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs"><span class="font-mono font-extrabold text-cyan-800 dark:text-cyan-300">${esc(a.dxCode || '-')}</span> <span class="font-extrabold">${esc(a.dxLabel)}</span></div>
+              <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400">${esc(a.time)} • ${esc(a.createdBy || '')} (${esc(a.inputAt || '')})${a.editedBy ? ' • evaluasi: ' + esc(a.editedBy) + ' (' + esc(a.editedAt || '') + ')' : ''}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${evalCls[a.evaluasi] || evalCls.belum}">${esc(ASKEP_EVAL_LABEL[a.evaluasi] || ASKEP_EVAL_LABEL.belum)}</span>
+              <button onclick="deleteLogItem('askep', '${esc(a.id)}')" class="text-rose-500 font-bold px-1" aria-label="Hapus">✕</button>
+            </div>
+          </div>
+          ${(a.etiologi || a.tanda) ? `<div class="text-[11px] text-slate-600 dark:text-slate-300">${a.etiologi ? `<strong>${a.dxType === 'risiko' ? 'Faktor risiko' : 'Penyebab'}:</strong> ${esc(a.etiologi)}` : ''}${a.tanda ? ` • <strong>Tanda/gejala:</strong> ${esc(a.tanda)}` : ''}</div>` : ''}
+          <div class="text-[11px]"><strong>SLKI</strong> <span class="font-mono">${esc(a.slkiCode || '-')}</span> ${esc(a.slkiLabel || '')}
+            ${(a.kriteria || []).length ? `<ul class="list-disc pl-4 text-slate-600 dark:text-slate-300">${a.kriteria.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}</div>
+          <div class="text-[11px] space-y-1">${(a.siki || []).map(si => `<div><strong>SIKI</strong> <span class="font-mono">${esc(si.code || '-')}</span> ${esc(si.label || '')}
+            <ul class="list-disc pl-4 text-slate-600 dark:text-slate-300">${(si.tindakan || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>
+          <div class="flex flex-col sm:flex-row gap-2 pt-1">
+            <select onchange="setAskepEval('${esc(a.id)}', 'evaluasi', this.value)" aria-label="Evaluasi" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-ok-surface border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              ${Object.keys(ASKEP_EVAL_LABEL).map(k => `<option value="${k}" ${(a.evaluasi || 'belum') === k ? 'selected' : ''}>Evaluasi: ${ASKEP_EVAL_LABEL[k]}</option>`).join('')}
+            </select>
+            <input type="text" value="${esc(a.evalNote || '')}" placeholder="Catatan evaluasi (opsional)" onchange="setAskepEval('${esc(a.id)}', 'evalNote', this.value.trim())" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-ok-surface border border-slate-200 dark:border-slate-700 text-xs">
+          </div>
+        </div>`).join('');
+    }
+
+    // =========================================================================
+    // ANTIBIOTIK PROFILAKSIS
+    // =========================================================================
+    function nowHHMMForInput() { return nowHHMM(); }
+
+    function toggleAbxFields() {
+      const st = document.getElementById('abx-status').value;
+      document.getElementById('abx-given-fields').classList.toggle('hidden', st !== 'given');
+      document.getElementById('abx-note-fields').classList.toggle('hidden', st === 'given');
+      const n = document.getElementById('abx-note');
+      n.placeholder = st === 'none' ? 'Alasan tidak diberikan (wajib)' : (st === 'prior' ? 'Nama, dosis & jam pemberian sebelumnya' : 'Keterangan (opsional)');
+    }
+
+    function fillAbxPreset(name, dose, unit) {
+      document.getElementById('abx-name').value = name;
+      document.getElementById('abx-dose').value = dose;
+      document.getElementById('abx-unit').value = unit;
+      document.getElementById('abx-time').value = nowHHMM();
+    }
+
+    function submitAntibiotic(e) {
+      e.preventDefault();
+      if (!requireActiveCase()) return;
+      const st = document.getElementById('abx-status').value;
+      if (st === 'given') {
+        const ok = addDrugRecord(
+          document.getElementById('abx-time').value || nowHHMM(),
+          document.getElementById('abx-name').value,
+          document.getElementById('abx-dose').value,
+          document.getElementById('abx-unit').value,
+          document.getElementById('abx-route').value,
+          document.getElementById('abx-phase').value,
+          'antibiotik'
+        );
+        if (ok) { document.getElementById('abx-name').value = ''; document.getElementById('abx-dose').value = ''; }
+      } else {
+        const label = { prior: 'Sudah diberikan sebelum masuk OK', none: 'Tidak diberikan', na: 'Tidak diindikasikan' }[st];
+        const note = document.getElementById('abx-note').value.trim();
+        if (st === 'none' && !note) { showToast('Alasan tidak diberikan wajib diisi', 'error'); return; }
+        const ok = addEventRecord(document.getElementById('abx-note-time').value || nowHHMM(),
+          `Antibiotik profilaksis: ${label}${note ? ' — ' + note : ''}`, 'antibiotik');
+        if (ok) document.getElementById('abx-note').value = '';
+      }
+    }
+
+    function renderAbxCard() {
+      const box = document.getElementById('abx-summary');
+      const badge = document.getElementById('abx-badge');
+      if (!box || !badge) return;
+      const c = getActiveCase();
+      const given = (c.drugs || []).filter(d => d.cat === 'antibiotik').sort(cmpRec);
+      const notes = (c.events || []).filter(e => e.cat === 'antibiotik').sort(cmpRec);
+      const incision = (c.events || []).filter(e => e.cat !== 'antibiotik' && /insisi|incision/i.test(e.desc || '')).sort(cmpRec)[0];
+
+      const setBadge = (txt, cls) => { badge.textContent = txt; badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold ' + cls; };
+      if (given.length) setBadge('Diberikan', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300');
+      else if (notes.length) setBadge('Tercatat', 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300');
+      else setBadge('Belum dicatat', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300');
+
+      const rows = [];
+      given.forEach(d => {
+        let timing = '';
+        if (incision) {
+          const a = recEpoch(d), b = recEpoch(incision);
+          if (a !== null && b !== null) {
+            const m = Math.round((b - a) / 60000);
+            if (m >= 0) timing = `<span class="${m > 60 ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-bold'}">${m} menit sebelum insisi${m > 60 ? ' (lebih dari 60 menit)' : ''}</span>`;
+            else timing = `<span class="text-amber-600 dark:text-amber-400 font-bold">${-m} menit setelah insisi</span>`;
+          }
+        } else {
+          timing = '<span class="text-slate-400">jam insisi belum tercatat di Kejadian</span>';
+        }
+        rows.push(`<div class="p-2 rounded-xl bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border border-fuchsia-200/70 dark:border-fuchsia-900/60 text-xs flex items-start justify-between gap-2">
+          <div class="min-w-0"><div class="font-bold">${esc(d.name)} ${esc(d.dose)} ${esc(d.unit)} <span class="font-medium text-slate-500">• ${esc(d.route || '')} • ${esc(DRUG_PHASES[d.phase] || '')}</span></div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400"><span class="font-mono">${esc(d.time)}</span> • ${timing}</div></div>
+          <button onclick="deleteLogItem('obat', '${esc(d.id)}')" class="text-rose-500 font-bold px-1 shrink-0" aria-label="Hapus">✕</button></div>`);
+      });
+      notes.forEach(n => {
+        rows.push(`<div class="p-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs flex items-start justify-between gap-2">
+          <div class="min-w-0"><span class="font-mono font-bold">${esc(n.time)}</span> ${esc(n.desc)}</div>
+          <button onclick="deleteLogItem('kejadian', '${esc(n.id)}')" class="text-rose-500 font-bold px-1 shrink-0" aria-label="Hapus">✕</button></div>`);
+      });
+      if (!rows.length) rows.push('<div class="text-[11px] text-slate-400">Catat pemberian, atau alasan bila tidak diberikan. Umumnya diberikan ≤ 60 menit sebelum insisi — ikuti protokol RS.</div>');
+      box.innerHTML = rows.join('');
     }
 
     function fillFluidPreset(dir, name, vol, prefix = 'f') {
@@ -3200,6 +4004,7 @@
     }
 
     function addFluidRecord(time, dir, name, vol) {
+      if (!requireActiveCase()) return false;
       const c = getActiveCase();
       const nm = String(name || '').trim();
       const v = parseNum(vol);
@@ -3238,7 +4043,8 @@
       if (ok) document.getElementById('e-desc').value = '';
     }
 
-    function addEventRecord(time, desc) {
+    function addEventRecord(time, desc, cat) {
+      if (!requireActiveCase()) return false;
       const c = getActiveCase();
       const d = String(desc || '').trim();
       if (!TIME_RE.test(time || '')) { showToast('Jam tidak valid (format HH:MM)', 'error'); return false; }
@@ -3249,6 +4055,7 @@
         ts: Date.now(),
         time,
         desc: d,
+        ...(cat ? { cat } : {}),
         createdBy: audit.createdBy,
         inputAt: audit.inputAt
       });
@@ -3555,8 +4362,14 @@
         `TD ${v.sbp}/${v.dbp} (MAP ${calcMAP(v.sbp, v.dbp)}) • HR ${v.hr} • SpO₂ ${v.spo2}%`,
         [(v.etco2 === '' || v.etco2 == null) ? '' : `EtCO₂ ${v.etco2}`, (v.temp === '' || v.temp == null) ? '' : `${v.temp}°C`, v.note].filter(Boolean).join(' • ')));
 
-      c.drugs.forEach(d => push(d, 'obat', 'Obat', 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
-        `${d.name} ${d.dose} ${d.unit}`, d.route || ''));
+      c.drugs.forEach(d => push(d, 'obat', d.cat === 'antibiotik' ? 'Antibiotik' : 'Obat',
+        d.cat === 'antibiotik' ? 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-300' : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
+        `${d.name} ${d.dose} ${d.unit}`,
+        [d.phase ? (DRUG_PHASES[d.phase] || d.phase) : '', d.cat === 'antibiotik' ? 'Profilaksis' : '', d.route || ''].filter(Boolean).join(' • ')));
+
+      (c.askep || []).forEach(a => push(a, 'askep', 'Askep', 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300',
+        `${a.dxCode || ''} ${a.dxLabel || ''}`.trim(),
+        `SLKI ${a.slkiCode || '-'} • ${(a.siki || []).map(x => x.code).filter(Boolean).join(', ') || 'SIKI -'} • ${ASKEP_EVAL_LABEL[a.evaluasi] || 'Belum dievaluasi'}`));
 
       c.fluids.forEach(f => {
         const prefix = f.dir === 'IN' ? '+' : '-';
@@ -3583,7 +4396,58 @@
       renderAuditTimeline();
     }
 
+    const AUDIT_CAT_LABEL = { vitals: 'Vital', drugs: 'Obat', fluids: 'Cairan', events: 'Kejadian', handovers: 'Operan', pacuHistory: 'PACU', askep: 'Askep',
+      pasien: 'Pasien', teknik: 'Teknik', signin: 'Sign-In', timer: 'Timer', laporan: 'Laporan', akun: 'Akun', sistem: 'Sistem' };
+
+    function renderActivityLog() {
+      const list = document.getElementById('activity-log-list');
+      if (!list) return;
+      const scope = (document.getElementById('act-scope') || {}).value || 'case';
+      const caseId = hasActiveCase() ? state.activeCaseId : null;
+      let rows = auditLog.filter(a => scope === 'all' || (caseId && a.caseId === caseId));
+      const total = rows.length;
+      rows = rows.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 150);
+      const cnt = document.getElementById('activity-log-count');
+      if (cnt) cnt.textContent = total ? `${total} aktivitas tercatat${total > 150 ? ' (150 terbaru ditampilkan; CSV memuat semuanya)' : ''}.` : '';
+      if (!rows.length) {
+        list.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada aktivitas tercatat.</div>';
+        return;
+      }
+      const dot = { tambah: 'bg-emerald-500', ubah: 'bg-amber-500', hapus: 'bg-rose-500', sistem: 'bg-slate-400' };
+      list.innerHTML = rows.map(a => `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200/70 dark:border-slate-700/60 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <span class="w-2 h-2 rounded-full ${dot[a.action] || 'bg-slate-400'}"></span>
+            <span class="font-mono font-bold tabular-nums text-slate-700 dark:text-slate-200">${esc(a.time)}</span>
+            <span class="text-[10px] text-slate-400">${esc(a.date)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-bold">${esc(AUDIT_CAT_LABEL[a.cat] || a.cat)}</span>
+            ${scope === 'all' && a.patient ? `<span class="text-[10px] text-slate-500 truncate">${esc(a.patient)} • RM ${esc(a.rm)}</span>` : ''}
+          </div>
+          <div class="font-medium text-slate-900 dark:text-white break-words">${esc(a.detail)}</div>
+          <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">Oleh: ${esc(a.nurse || '-')}${a.user ? ' • akun ' + esc(a.user) : ''}</div>
+        </div>`).join('');
+    }
+
+    function exportAuditCSV() {
+      const scope = (document.getElementById('act-scope') || {}).value || 'case';
+      const caseId = hasActiveCase() ? state.activeCaseId : null;
+      const rows = auditLog.filter(a => scope === 'all' || (caseId && a.caseId === caseId));
+      if (!rows.length) { showToast('Belum ada aktivitas untuk diunduh', 'warn'); return; }
+      const data = [['Tanggal', 'Jam', 'Pasien', 'No. RM', 'Kategori', 'Aksi', 'Uraian', 'Perawat', 'Akun'],
+        ...rows.map(a => [a.date, a.time, a.patient, a.rm, a.cat, a.action, a.detail, a.nurse, a.user])];
+      const csv = '\ufeff' + data.map(r => r.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `INTRA-OBS_JejakAudit_${scope === 'all' ? 'semua' : 'pasien'}_${Date.now()}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      logAudit('laporan', 'ubah', 'Jejak audit aktivitas diunduh (CSV)');
+    }
+
     function renderAuditTimeline() {
+      renderActivityLog();
       const c = getActiveCase();
       const fb = calcFluidBalance(c);
       document.getElementById('audit-fluid-in').textContent = `${fb.inVol} mL`;
@@ -3636,7 +4500,7 @@
       `).join('');
     }
 
-    const LOG_COLLECTIONS = { vital: 'vitals', obat: 'drugs', cairan: 'fluids', kejadian: 'events', pacu: 'pacuHistory', operan: 'handovers' };
+    const LOG_COLLECTIONS = { vital: 'vitals', obat: 'drugs', cairan: 'fluids', kejadian: 'events', pacu: 'pacuHistory', operan: 'handovers', askep: 'askep' };
 
     // Hapus = tombstone (soft delete): entri keluar dari tampilan tetapi tetap tercatat untuk audit
     // dan tidak muncul kembali setelah sinkronisasi.
@@ -3769,10 +4633,11 @@
       document.getElementById('pr-span').textContent = p.span;
       document.getElementById('pr-surgeon').textContent = p.surgeon;
       document.getElementById('pr-nurse').textContent = `${activeNurse.name} (${activeNurse.code})`;
-      document.getElementById('pr-tech').textContent = c.technique.type;
+      document.getElementById('pr-tech').textContent = techDetailText(c);
 
       const medsEvents = [
-        ...c.drugs.map(d => ({ rec: d, html: `<li><strong>[${esc(d.time)}] Obat:</strong> ${esc(d.name)} ${esc(d.dose)} ${esc(d.unit)} (${esc(d.route)}) <span class="text-[10px] font-mono text-slate-500">— ${esc(d.createdBy || activeNurse.name)} (${esc(d.inputAt || d.time)})</span></li>` })),
+        ...c.drugs.map(d => ({ rec: d, html: `<li><strong>[${esc(d.time)}] ${d.cat === 'antibiotik' ? 'Antibiotik profilaksis' : 'Obat'}${d.phase ? ' (' + esc(DRUG_PHASES[d.phase] || d.phase) + ')' : ''}:</strong> ${esc(d.name)} ${esc(d.dose)} ${esc(d.unit)} (${esc(d.route)}) <span class="text-[10px] font-mono text-slate-500">— ${esc(d.createdBy || activeNurse.name)} (${esc(d.inputAt || d.time)})</span></li>` })),
+        ...(c.askep || []).map(a => ({ rec: a, html: `<li><strong>[${esc(a.time)}] Askep:</strong> ${esc(a.dxCode || '')} ${esc(a.dxLabel || '')} — SLKI ${esc(a.slkiCode || '-')}; SIKI ${esc((a.siki || []).map(x => x.code).join(', ') || '-')}; ${esc(ASKEP_EVAL_LABEL[a.evaluasi] || 'Belum dievaluasi')} <span class="text-[10px] font-mono text-slate-500">— ${esc(a.createdBy || activeNurse.name)} (${esc(a.inputAt || a.time)})</span></li>` })),
         ...c.events.map(e => ({ rec: e, html: `<li><strong>[${esc(e.time)}] Kejadian:</strong> ${esc(e.desc)} <span class="text-[10px] font-mono text-slate-500">— ${esc(e.createdBy || activeNurse.name)} (${esc(e.inputAt || e.time)})</span></li>` })),
         ...(c.handovers || []).map(h => ({ rec: h, html: `<li><strong>[${esc(h.time)}] Operan ID:</strong> ${esc(h.from)} → ${esc(h.to)} [${esc(h.toCode || '')}] ${h.note ? '(' + esc(h.note) + ')' : ''} <span class="text-[10px] font-mono text-slate-500">@ ${esc(h.inputAt || h.time)}</span></li>` }))
       ].sort((a, b) => cmpRec(a.rec, b.rec)).map(x => x.html);
@@ -3828,6 +4693,7 @@
       saveState();
       renderLaporanTab();
       refreshContextUI();
+      logAudit('laporan', 'ubah', 'Laporan dicetak');
       window.print();
     }
 
@@ -3964,7 +4830,11 @@
           `TD ${v.sbp}/${v.dbp} | MAP ${calcMAP(v.sbp, v.dbp)} | HR ${v.hr} | SpO2 ${v.spo2}% | EtCO2 ${val(v.etco2)} | Suhu ${val(v.temp)}`, v.note || '']),
         ...c.vitals.flatMap(v => toArray(v.edits).map(ed => [v.time, ed.at, ed.by, 'Revisi Vital Sign',
           `Nilai sebelum revisi: TD ${ed.prev?.sbp}/${ed.prev?.dbp} | HR ${ed.prev?.hr} | SpO2 ${ed.prev?.spo2}% | jam ${ed.prev?.time}`, `id ${v.id}`])),
-        ...c.drugs.map(d => [d.time, d.inputAt || d.time, d.createdBy || activeNurse.name, 'Obat', `${d.name} ${d.dose} ${d.unit}`, d.route]),
+        ...c.drugs.map(d => [d.time, d.inputAt || d.time, d.createdBy || activeNurse.name, d.cat === 'antibiotik' ? 'Antibiotik Profilaksis' : 'Obat', `${d.name} ${d.dose} ${d.unit}`, [d.phase ? (DRUG_PHASES[d.phase] || d.phase) : '', d.route].filter(Boolean).join(' | ')]),
+        ...(c.askep || []).map(a => [a.time, a.inputAt || a.time, a.createdBy || activeNurse.name, 'Asuhan Keperawatan',
+          `${a.dxCode || ''} ${a.dxLabel || ''} | b.d/d.d: ${a.etiologi || '-'} | SLKI ${a.slkiCode || ''} ${a.slkiLabel || ''}`,
+          `SIKI: ${(a.siki || []).map(x => `${x.code} ${x.label} [${(x.tindakan || []).join('; ')}]`).join(' || ')} | Evaluasi: ${ASKEP_EVAL_LABEL[a.evaluasi] || 'Belum dievaluasi'}${a.evalNote ? ' - ' + a.evalNote : ''}`]),
+        ...auditLog.filter(a => a.caseId === c.id).map(a => [a.time, `${a.date} ${a.time}`, a.nurse, `Aktivitas (${a.cat}/${a.action})`, a.detail, a.user || '']),
         ...c.fluids.map(f => [f.time, f.inputAt || f.time, f.createdBy || activeNurse.name, `Cairan (${f.dir})`, f.name, `${f.vol} mL`]),
         ...c.events.map(e => [e.time, e.inputAt || e.time, e.createdBy || activeNurse.name, 'Kejadian', e.desc, '']),
         ...(c.pacuHistory || []).map(p => [p.time, p.inputAt || p.time, p.createdBy || activeNurse.name, 'Skor PACU', `${p.scaleName}: ${p.score}`, p.ready ? 'Layak Pindah' : 'Observasi']),
@@ -3981,6 +4851,7 @@
       a.download = `INTRA-OBS_${safe(c.patient.rm)}_${safe(c.patient.name)}.csv`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      logAudit('laporan', 'ubah', 'Rekap CSV & jejak audit diunduh');
       showToast('File CSV & Jejak Audit diunduh');
     }
 
@@ -3996,7 +4867,7 @@
             ${cs.id === state.activeCaseId ? 'Aktif' : 'Pilih'}
           </button>
         </div>
-      `).join('');
+      `).join('') || '<div class="py-3 text-center text-xs text-slate-400">Belum ada pasien tersimpan.</div>';
 
       document.getElementById('master-staff-list').innerHTML = state.masterStaff.map(st => `
         <div class="p-2 rounded-xl bg-slate-50 dark:bg-ok-elevated flex items-center justify-between gap-2 text-xs">
@@ -4173,6 +5044,7 @@
         fluids: [],
         events: [{ id: 'e-' + Date.now(), ts: Date.now(), time: nowHHMM(), desc: 'Pasien masuk kamar operasi', ...audit }],
         handovers: [],
+        askep: [],
         sbar: { s: '', b: '', a: '', r: '' },
         pacuHistory: [],
         signatureDataUrl: null,
@@ -4188,12 +5060,15 @@
     }
 
     function resetDemoData() {
-      if (!confirm('Reset semua data lokal ke data demo?\n\nSeluruh kasus di perangkat ini akan diganti. Ekspor CSV dulu bila perlu.')) return;
+      if (!confirm('Hapus SEMUA data pasien di perangkat ini?\n\nJejak audit aktivitas tetap tersimpan. Ekspor CSV dulu bila perlu.')) return;
+      logAudit('sistem', 'hapus', 'Seluruh data pasien di perangkat dihapus (reset)', null);
       localStorage.removeItem(STORAGE_KEY);
       state = normalizeState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
+      auditShadow = {};
       saveState(false);
       refreshAllViews();
-      showToast('Data dikembalikan ke demo awal');
+      switchMainTab('intraop');
+      showToast('Semua data pasien dihapus. Halaman awal kosong.');
     }
 
     // =========================================================================
@@ -4209,7 +5084,7 @@
           </div>
           <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)}</div>
         </button>
-      `).join('');
+      `).join('') || '<div class="py-4 text-center text-xs text-slate-400">Belum ada pasien. Tekan "Pasien Baru".</div>';
       document.getElementById('nav-drawer-overlay').classList.remove('hidden');
     }
 
@@ -4218,6 +5093,7 @@
     }
 
     function openQuickSheet(type) {
+      if (!requireActiveCase()) return;
       const titleEl = document.getElementById('sheet-title');
       const bodyEl = document.getElementById('sheet-body');
       const now = nowHHMM();
@@ -4262,6 +5138,12 @@
               <select id="sd-unit" class="px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-bold"><option>mg</option><option>mcg</option><option>mL</option><option>gram</option></select>
               <input type="time" id="sd-time" value="${now}" class="px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-mono">
             </div>
+            <select id="sd-phase" aria-label="Fase pemberian obat" class="w-full px-3 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+              <option value="pre">Fase: Pre-op</option>
+              <option value="induksi">Fase: Induksi</option>
+              <option value="intra" selected>Fase: Intra-op</option>
+              <option value="post">Fase: Post-op</option>
+            </select>
             <select id="sd-route" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs font-semibold">
               <option value="IV Bolus">IV Bolus</option>
               <option value="Syringe Pump">Syringe Pump</option>
@@ -4339,7 +5221,8 @@
         document.getElementById('sd-name').value,
         document.getElementById('sd-dose').value,
         document.getElementById('sd-unit').value,
-        document.getElementById('sd-route').value
+        document.getElementById('sd-route').value,
+        document.getElementById('sd-phase').value
       );
       if (ok) closeQuickSheet();
     }
@@ -4613,16 +5496,51 @@
     // =========================================================================
     // MASTER REFRESH & INITIALIZATION
     // =========================================================================
+    function renderEmptyCaseList() {
+      const el = document.getElementById('empty-case-list');
+      if (!el) return;
+      if (!state.cases.length) {
+        el.innerHTML = '<div class="text-center text-[11px] text-slate-400">Belum ada pasien tersimpan di perangkat ini.</div>';
+        return;
+      }
+      el.innerHTML = '<div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Pasien tersimpan</div>' +
+        state.cases.map(cs => `
+          <button onclick="selectActiveCase('${esc(cs.id)}')" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-ok-elevated text-left hover:border-teal-500 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold truncate">${esc(cs.patient.name)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(cs.patient.asa)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)} • ${esc(cs.date)}</div>
+          </button>`).join('');
+    }
+
+    function applyEmptyState() {
+      const gated = ['intraop', 'pacu', 'log'];
+      const show = !hasActiveCase() && gated.includes(state.activeTab);
+      const es = document.getElementById('empty-case-state');
+      if (es) es.classList.toggle('hidden', !show);
+      gated.forEach(t => {
+        const v = document.getElementById('view-' + t);
+        if (!v) return;
+        if (show) v.classList.add('hidden');
+        else v.classList.toggle('hidden', t !== state.activeTab);
+      });
+      if (show) renderEmptyCaseList();
+    }
+
     function refreshAllViews() {
       refreshContextUI();
       populatePhaseForms();
       renderSvgChart();
       renderMiniLog();
+      renderAbxCard();
+      renderAskep();
       updateTimerUI();
       updateSyncStatusUI();
       if (state.activeTab === 'pacu') renderPacuTab();
       if (state.activeTab === 'log') renderAuditTimeline();
       if (state.activeTab === 'laporan') renderLaporanTab();
+      applyEmptyState();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -4668,6 +5586,17 @@
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+
+      // Penyimpanan lokal tahan lama: minta storage persisten, pulihkan dari cadangan IndexedDB, simpan saat ditutup
+      requestPersistentStorage();
+      restoreFromIdb();
+      window.addEventListener('pagehide', () => {
+        try { persistState(); persistAuditLog(); } catch (e) {}
+        flushIdbMirror();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { try { persistState(); persistAuditLog(); } catch (e) {} }
+      });
 
       // Tarik perubahan perangkat lain secara berkala
       setInterval(() => {

@@ -106,3 +106,14 @@ hilang, lakukan reset darurat **di device & browser yang sama tempat PIN itu dia
   kebijakan akses & retensi rekam medis elektronik RS.
 - Gunakan menu **Reset Data ke Demo Awal** dengan hati-hati — tindakan ini
   menghapus seluruh data kasus di device tersebut.
+
+## Pembaruan terbaru
+
+- **Halaman awal kosong**: tanpa data demo. Setelah login, tidak ada pasien yang terbuka otomatis; pilih pasien tersimpan atau buat pasien baru. Data demo lama di perangkat dibersihkan otomatis.
+- **Penyimpanan lokal lebih kuat**: localStorage + cadangan IndexedDB, permintaan storage persisten, dan pemulihan otomatis bila localStorage terhapus.
+- **Jejak audit aktivitas** tersimpan lokal (append-only, tab Log & Audit), bisa diunduh CSV.
+- **Timer anestesi** otomatis berjalan saat pelumpuh otot (rocuronium, vecuronium, atracurium, cisatracurium, suksinilkolin, dll.) dicatat pertama kali.
+- **Obat** punya pilihan fase: Pre-op, Induksi, Intra-op, Post-op.
+- **Antibiotik profilaksis**: kartu khusus (diberikan / sudah diberikan sebelum OK / tidak diberikan + alasan / tidak diindikasikan), dengan selisih waktu terhadap insisi.
+- **Teknik anestesi** menyesuaikan jenis (GA: Cormack-Lehane & percobaan; regional: level tusukan, jarum, level blok).
+- **Asuhan keperawatan** (menu 4 di Intra-op): SDKI → SLKI → SIKI, lengkap dengan evaluasi.
