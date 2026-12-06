@@ -2,7 +2,9 @@
 <html lang="id" class="antialiased">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>INTRA-OBS & PACU — Clinical Anesthesia Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -10,6 +12,9 @@
       darkMode: 'class',
       theme: {
         extend: {
+          spacing: { '68': '17rem', '76': '19rem' },
+          boxShadow: { xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)' },
+          backdropBlur: { xs: '2px' },
           fontFamily: {
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
@@ -114,6 +119,37 @@
   <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
   <!-- ===================================================================== -->
+  <!-- APP LOCK OVERLAY (PIN) — mencegah data pasien terlihat saat ditinggal  -->
+  <!-- ===================================================================== -->
+  <div id="app-lock-overlay" class="no-print fixed inset-0 z-[200] hidden flex items-center justify-center bg-slate-950 p-4">
+    <div class="w-full max-w-xs space-y-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-base shadow-lg">IO</div>
+      <div>
+        <div class="text-white font-bold text-sm">INTRA-OBS & PACU Terkunci</div>
+        <div class="text-slate-400 text-[11px] mt-0.5">Masukkan PIN untuk melanjutkan</div>
+      </div>
+
+      <form id="lock-pin-form" onsubmit="attemptUnlock(event)" class="space-y-2.5">
+        <input type="password" inputmode="numeric" autocomplete="off" id="lock-pin-input" maxlength="6" placeholder="••••••" autofocus
+          class="w-full text-center tracking-[0.5em] text-lg font-mono font-bold px-3 py-2.5 rounded-xl bg-ok-elevated border border-slate-700 text-white placeholder-slate-600 focus:border-teal-500 focus:outline-none">
+        <div id="lock-pin-error" class="text-rose-400 text-[11px] font-semibold min-h-[14px]"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold">Buka Kunci</button>
+      </form>
+
+      <form id="lock-recovery-form" onsubmit="attemptRecoveryUnlock(event)" class="hidden space-y-2.5">
+        <input type="text" autocomplete="off" id="lock-recovery-input" placeholder="Kode Pemulihan (8 karakter)"
+          class="w-full text-center uppercase tracking-widest text-sm font-mono font-bold px-3 py-2.5 rounded-xl bg-ok-elevated border border-slate-700 text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none">
+        <div id="lock-recovery-error" class="text-rose-400 text-[11px] font-semibold min-h-[14px]"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold">Buka Pakai Kode Pemulihan</button>
+      </form>
+
+      <button onclick="toggleRecoveryMode()" id="lock-mode-toggle" class="text-[11px] font-semibold text-slate-400 hover:text-slate-200 underline underline-offset-2">
+        Lupa PIN? Gunakan kode pemulihan
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- APP SHELL: DESKTOP SIDEBAR + MAIN RESPONSIVE CONTAINER                -->
   <!-- ===================================================================== -->
   <div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
@@ -214,13 +250,17 @@
         </nav>
 
         <!-- Mode OK Toggle Footer -->
-        <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
           <button onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-ok-elevated hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-semibold transition">
             <div class="flex items-center gap-2.5">
               <span id="desktop-theme-icon" class="text-base">🌙</span>
               <span class="sidebar-label" id="desktop-theme-text">Mode OK (Gelap)</span>
             </div>
             <span class="sidebar-label text-[10px] px-1.5 py-0.5 rounded bg-teal-600/15 text-teal-700 dark:text-teal-300 font-bold">OK</span>
+          </button>
+          <button onclick="lockAppNow()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-12V7a4 4 0 00-8 0v2"/></svg>
+            <span class="sidebar-label">Kunci Aplikasi</span>
           </button>
         </div>
       </div>
@@ -1027,6 +1067,16 @@
                   <button onclick="openFirebaseConfigModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Konfigurasi</button>
                 </div>
               </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200/80 dark:border-slate-700/70 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold">Kunci Aplikasi (PIN)</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" id="master-lock-status">Nonaktif</div>
+                  </div>
+                  <button onclick="openLockSettingsModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">Atur PIN</button>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Mencegah data pasien terlihat orang lain saat device OK/PACU ditinggal. Terkunci otomatis jika tidak ada aktivitas.</p>
+              </div>
               <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated">
                 <div>
                   <div class="text-xs font-bold">Mode OK (Dark Kontras Tinggi)</div>
@@ -1140,6 +1190,10 @@
             <span>⚙️ Master Data (Barcode ID Staf)</span>
             <span>→</span>
           </button>
+          <button onclick="closeDrawer(); lockAppNow()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-left text-xs font-bold flex items-center justify-between">
+            <span>🔒 Kunci Aplikasi Sekarang</span>
+            <span>→</span>
+          </button>
         </div>
       </div>
 
@@ -1191,6 +1245,95 @@
       projectId: '',
       unitCode: 'OK-01'
     };
+
+    const LOCK_CONFIG_KEY = 'intra_obs_lock_cfg_v1';
+    const DEFAULT_LOCK_CFG = {
+      enabled: false,
+      pinHash: null,
+      recoveryHash: null,
+      idleMinutes: 5
+    };
+
+    // ---------------------------------------------------------------------
+    // HELPER UMUM: escape HTML, id aman, array, waktu, validasi
+    // ---------------------------------------------------------------------
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+    const isSafeId = id => typeof id === 'string' && SAFE_ID_RE.test(id);
+    const toArray = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+    const makeId = prefix => prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    // Ambang peringatan visual (sesuaikan dengan protokol unit Anda)
+    const ALERT_THRESHOLDS = { mapLow: 65, sbpLow: 90, hrLow: 50, hrHigh: 120, spo2Low: 92 };
+
+    let persistWarned = false;
+    let lastAlarmKey = null;
+    let audioCtx = null;
+    let syncQueued = false;
+    let syncTimer = null;
+    let fbAuth = null;
+
+    function todayLabel() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2, '0')} ${BULAN_ID[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    // Urutan kronologis yang benar walau melewati tengah malam (memakai ts input + jam klinis)
+    function recEpoch(r) {
+      if (!r || !r.ts || !TIME_RE.test(r.time || '')) return null;
+      const base = new Date(r.ts);
+      const [h, m] = r.time.split(':').map(Number);
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m, 0, 0);
+      const diff = d.getTime() - r.ts;
+      if (diff > 12 * 3600 * 1000) d.setDate(d.getDate() - 1);
+      else if (diff < -12 * 3600 * 1000) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    }
+    function cmpRec(a, b) {
+      const ea = recEpoch(a), eb = recEpoch(b);
+      if (ea !== null && eb !== null && ea !== eb) return ea - eb;
+      return String(a.time || '').localeCompare(String(b.time || ''));
+    }
+
+    function optNum(v) {
+      if (v === '' || v === null || v === undefined) return '';
+      const n = parseNum(v);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function validateVital(v) {
+      if (!TIME_RE.test(v.time || '')) return 'Jam tidak valid (format HH:MM)';
+      const checks = [
+        ['Sistolik', v.sbp, 0, 350, true],
+        ['Diastolik', v.dbp, 0, 250, true],
+        ['HR', v.hr, 0, 300, true],
+        ['SpO₂', v.spo2, 0, 100, true],
+        ['EtCO₂', v.etco2, 0, 100, false],
+        ['Suhu', v.temp, 20, 45, false]
+      ];
+      for (const [label, val, min, max, required] of checks) {
+        if (val === '' || val === undefined || val === null) {
+          if (required) return `${label} wajib diisi`;
+          continue;
+        }
+        if (typeof val !== 'number' || !Number.isFinite(val) || val < min || val > max) {
+          return `${label} harus angka ${min}–${max}`;
+        }
+      }
+      if (v.dbp > v.sbp) return 'Diastolik tidak boleh lebih besar dari sistolik';
+      return null;
+    }
+
+    function touchMeta(c) {
+      (c || getActiveCase()).metaUpdatedAt = Date.now();
+    }
+
+    function isTypingNow() {
+      const a = document.activeElement;
+      return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    }
 
     const DEFAULT_STATE = {
       darkMode: false,
@@ -1316,25 +1459,63 @@
 
     let state = loadState();
     let fbConfig = loadFirebaseConfig();
+    let lockCfg = loadLockConfig();
+    let appLocked = false;
+    let idleLockTimer = null;
+    let hiddenSinceTs = null;
+    let pendingRecoveryUnlock = false;
     let currentLogFilter = 'all';
     let sidebarCollapsed = false;
     let activeCameraStream = null;
     let barcodeScanRaf = null;
     let syncInProgress = false;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        // Ensure backward-compatible defaults
-        parsed.masterStaff = (parsed.masterStaff || DEFAULT_STATE.masterStaff).map((st, idx) => ({
+    function normalizeCase(c) {
+      c.patient = c.patient && typeof c.patient === 'object' ? c.patient : {};
+      ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory'].forEach(k => {
+        c[k] = toArray(c[k]).filter(x => x && isSafeId(x.id));
+      });
+      c.signIn = c.signIn && typeof c.signIn === 'object' ? c.signIn : {};
+      c.technique = c.technique && typeof c.technique === 'object' ? c.technique : {};
+      c.sbar = c.sbar && typeof c.sbar === 'object' ? c.sbar : { s: '', b: '', a: '', r: '' };
+      c.tombstones = c.tombstones && typeof c.tombstones === 'object' ? c.tombstones : {};
+      c.timerSeconds = Number(c.timerSeconds) || 0;
+      // Timer berbasis cap waktu: tetap akurat walau tab di latar belakang / layar terkunci
+      if (c.timerRunning && !c.timerStartedAt) c.timerStartedAt = Date.now();
+      if (!c.timerRunning) c.timerStartedAt = null;
+      c.timerRunning = !!c.timerStartedAt;
+      c.metaUpdatedAt = Number(c.metaUpdatedAt) || 0;
+      c.lastVitalTimestamp = Number(c.lastVitalTimestamp) || Date.now();
+      return c;
+    }
+
+    function normalizeState(s) {
+      s.masterStaff = toArray(s.masterStaff).map((st, idx) => {
+        const out = {
           code: st.code || (st.role === 'span' ? `SPAN-00${idx + 1}` : `ANEST-00${idx + 1}`),
           ...st
-        }));
-        return parsed;
+        };
+        if (!isSafeId(out.id)) out.id = makeId('st');
+        return out;
+      });
+      s.cases = toArray(s.cases).filter(c => c && isSafeId(c.id)).map(normalizeCase);
+      if (!s.cases.length) {
+        s.cases = JSON.parse(JSON.stringify(DEFAULT_STATE.cases)).map(normalizeCase);
+      }
+      if (!s.cases.some(c => c.id === s.activeCaseId)) s.activeCaseId = s.cases[0].id;
+      return s;
+    }
+
+    function loadState() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return normalizeState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
+        return normalizeState(JSON.parse(raw));
       } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        // Data rusak: simpan salinan mentah agar bisa dipulihkan, jangan hilang diam-diam
+        try { if (raw) localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (e2) {}
+        return normalizeState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
       }
     }
 
@@ -1352,10 +1533,275 @@
       updateSyncStatusUI();
     }
 
+    // =========================================================================
+    // KUNCI APLIKASI (PIN) — mencegah data pasien terlihat saat device ditinggal
+    // Catatan: ini pencegah "walk-up viewing" di device bersama, BUKAN enkripsi
+    // penuh. PIN & kode pemulihan disimpan sebagai hash SHA-256 (bukan plaintext).
+    // =========================================================================
+    function loadLockConfig() {
+      try {
+        const raw = localStorage.getItem(LOCK_CONFIG_KEY);
+        return raw ? { ...DEFAULT_LOCK_CFG, ...JSON.parse(raw) } : { ...DEFAULT_LOCK_CFG };
+      } catch (e) {
+        return { ...DEFAULT_LOCK_CFG };
+      }
+    }
+
+    function saveLockConfig() {
+      localStorage.setItem(LOCK_CONFIG_KEY, JSON.stringify(lockCfg));
+      updateLockStatusUI();
+    }
+
+    async function sha256Hex(text) {
+      if (!(window.crypto && window.crypto.subtle)) {
+        throw new Error('WebCrypto tidak tersedia (butuh HTTPS atau localhost)');
+      }
+      const data = new TextEncoder().encode('intra-obs-pacu-salt-v1:' + String(text));
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function genRecoveryCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I agar tidak rancu saat ditulis tangan
+      const arr = new Uint32Array(8);
+      if (window.crypto && window.crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for (let i = 0; i < 8; i++) arr[i] = Math.floor(Math.random() * 4294967295);
+      let out = '';
+      for (let i = 0; i < 8; i++) out += chars[arr[i] % chars.length];
+      return out;
+    }
+
+    function updateLockStatusUI() {
+      const el = document.getElementById('master-lock-status');
+      if (!el) return;
+      el.textContent = (lockCfg.enabled && lockCfg.pinHash)
+        ? `Aktif • otomatis kunci setelah ${lockCfg.idleMinutes} menit tanpa aktivitas`
+        : 'Nonaktif';
+    }
+
+    function clearIdleLockTimer() {
+      if (idleLockTimer) { clearTimeout(idleLockTimer); idleLockTimer = null; }
+    }
+
+    function resetIdleLockTimer() {
+      clearIdleLockTimer();
+      if (!lockCfg.enabled || !lockCfg.pinHash || appLocked) return;
+      const ms = Math.max(1, Number(lockCfg.idleMinutes) || 5) * 60000;
+      idleLockTimer = setTimeout(() => lockAppNow(), ms);
+    }
+
+    function lockAppNow() {
+      if (!lockCfg.enabled || !lockCfg.pinHash) {
+        showToast('Kunci PIN belum diaktifkan — atur dulu di Pengaturan (Laporan & Master).', 'warn');
+        return;
+      }
+      appLocked = true;
+      clearIdleLockTimer();
+      closeModal();
+      closeDrawer();
+      const overlay = document.getElementById('app-lock-overlay');
+      overlay.classList.remove('hidden');
+      document.getElementById('lock-recovery-form').classList.add('hidden');
+      document.getElementById('lock-pin-form').classList.remove('hidden');
+      document.getElementById('lock-mode-toggle').textContent = 'Lupa PIN? Gunakan kode pemulihan';
+      document.getElementById('lock-pin-form').reset();
+      document.getElementById('lock-pin-error').textContent = '';
+      document.getElementById('lock-recovery-error').textContent = '';
+      setTimeout(() => document.getElementById('lock-pin-input')?.focus(), 50);
+    }
+
+    function hideLockOverlay() {
+      appLocked = false;
+      document.getElementById('app-lock-overlay').classList.add('hidden');
+      resetIdleLockTimer();
+    }
+
+    function toggleRecoveryMode() {
+      const pinForm = document.getElementById('lock-pin-form');
+      const recForm = document.getElementById('lock-recovery-form');
+      const toggleBtn = document.getElementById('lock-mode-toggle');
+      const showingRecoveryNext = recForm.classList.contains('hidden');
+      pinForm.classList.toggle('hidden', showingRecoveryNext);
+      recForm.classList.toggle('hidden', !showingRecoveryNext);
+      toggleBtn.textContent = showingRecoveryNext ? 'Kembali ke input PIN' : 'Lupa PIN? Gunakan kode pemulihan';
+      document.getElementById('lock-pin-error').textContent = '';
+      document.getElementById('lock-recovery-error').textContent = '';
+    }
+
+    async function attemptUnlock(e) {
+      e.preventDefault();
+      const input = document.getElementById('lock-pin-input');
+      const errEl = document.getElementById('lock-pin-error');
+      const val = input.value.trim();
+      if (!val) return;
+      const hash = await sha256Hex(val);
+      if (hash === lockCfg.pinHash) {
+        errEl.textContent = '';
+        hideLockOverlay();
+      } else {
+        errEl.textContent = 'PIN salah, coba lagi.';
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    async function attemptRecoveryUnlock(e) {
+      e.preventDefault();
+      const input = document.getElementById('lock-recovery-input');
+      const errEl = document.getElementById('lock-recovery-error');
+      const val = input.value.trim().toUpperCase();
+      if (!val) return;
+      const hash = await sha256Hex(val);
+      if (lockCfg.recoveryHash && hash === lockCfg.recoveryHash) {
+        errEl.textContent = '';
+        hideLockOverlay();
+        showToast('Masuk dengan kode pemulihan — segera atur PIN baru.', 'warn');
+        setTimeout(() => openLockSettingsModal(), 300);
+      } else {
+        errEl.textContent = 'Kode pemulihan salah.';
+        input.focus();
+      }
+    }
+
+    function openLockSettingsModal() {
+      const isOn = !!(lockCfg.enabled && lockCfg.pinHash);
+      openModal('Kunci Aplikasi (PIN)', `
+        <form onsubmit="submitLockSettingsForm(event)" class="space-y-3">
+          <div class="p-2.5 rounded-xl border text-[11px] ${isOn ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200' : 'bg-slate-50 dark:bg-ok-elevated border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
+            Status: <strong>${isOn ? 'Aktif' : 'Nonaktif'}</strong>${isOn ? ` • otomatis kunci setelah ${esc(lockCfg.idleMinutes)} menit tanpa aktivitas` : ''}<br/>
+            PIN ini mencegah orang lain melihat data pasien di device, bukan enkripsi penuh — tetap jaga keamanan fisik device dan Firebase Rules secara terpisah.
+          </div>
+
+          ${isOn ? `
+          <div>
+            <label class="block text-[11px] font-bold mb-1">PIN Saat Ini (wajib untuk menyimpan perubahan apa pun)</label>
+            <input type="password" inputmode="numeric" id="lock-current-pin" maxlength="6" placeholder="••••••" required autofocus class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-sm font-mono tracking-widest text-center">
+          </div>` : ''}
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold mb-1">${isOn ? 'PIN Baru (kosongkan jika tetap)' : 'PIN Baru (4-6 digit)'}</label>
+              <input type="password" inputmode="numeric" id="lock-new-pin" maxlength="6" placeholder="••••••" ${isOn ? '' : 'required autofocus'} class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-sm font-mono tracking-widest text-center">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Konfirmasi PIN Baru</label>
+              <input type="password" inputmode="numeric" id="lock-new-pin-confirm" maxlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-sm font-mono tracking-widest text-center">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold mb-1">Kunci Otomatis Setelah Tidak Ada Aktivitas</label>
+            <select id="lock-idle-minutes" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+              ${[2, 3, 5, 10, 15, 30].map(m => `<option value="${m}" ${Number(lockCfg.idleMinutes) === m ? 'selected' : ''}>${m} menit</option>`).join('')}
+            </select>
+          </div>
+
+          <div id="lock-settings-error" class="text-rose-600 dark:text-rose-400 text-[11px] font-semibold min-h-[14px]"></div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${isOn ? `
+            <button type="button" onclick="handleDisableLock()" class="px-3 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold">Nonaktifkan</button>
+            <button type="button" onclick="handleRegenerateRecovery()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Kode Pemulihan Baru</button>` : ''}
+            <button type="submit" class="flex-1 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 text-white text-xs font-bold">${isOn ? 'Simpan Perubahan' : 'Aktifkan Kunci Aplikasi'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function verifyCurrentPinFromModal() {
+      const errEl = document.getElementById('lock-settings-error');
+      const currentPin = (document.getElementById('lock-current-pin')?.value || '').trim();
+      const currentHash = await sha256Hex(currentPin);
+      if (currentHash !== lockCfg.pinHash) {
+        if (errEl) errEl.textContent = 'PIN saat ini salah.';
+        return false;
+      }
+      return true;
+    }
+
+    async function submitLockSettingsForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('lock-settings-error');
+      errEl.textContent = '';
+      const isOn = !!(lockCfg.enabled && lockCfg.pinHash);
+
+      if (isOn && !(await verifyCurrentPinFromModal())) return;
+
+      const idleMinutes = parseInt(document.getElementById('lock-idle-minutes').value, 10) || 5;
+      const newPin = document.getElementById('lock-new-pin').value.trim();
+      const newPinConfirm = document.getElementById('lock-new-pin-confirm').value.trim();
+
+      if (!isOn && !newPin) { errEl.textContent = 'PIN baru wajib diisi.'; return; }
+      if (newPin && !/^\d{4,6}$/.test(newPin)) { errEl.textContent = 'PIN harus 4-6 digit angka.'; return; }
+      if (newPin && newPin !== newPinConfirm) { errEl.textContent = 'Konfirmasi PIN baru tidak sama.'; return; }
+
+      if (newPin) lockCfg.pinHash = await sha256Hex(newPin);
+
+      let newRecoveryCode = null;
+      if (!lockCfg.recoveryHash) {
+        newRecoveryCode = genRecoveryCode();
+        lockCfg.recoveryHash = await sha256Hex(newRecoveryCode);
+      }
+
+      lockCfg.enabled = true;
+      lockCfg.idleMinutes = idleMinutes;
+      saveLockConfig();
+      resetIdleLockTimer();
+
+      if (newRecoveryCode) {
+        showRecoveryCodeOnce(newRecoveryCode);
+      } else {
+        closeModal();
+        showToast('Pengaturan kunci aplikasi disimpan.');
+      }
+    }
+
+    async function handleDisableLock() {
+      if (!(await verifyCurrentPinFromModal())) return;
+      lockCfg = { ...DEFAULT_LOCK_CFG };
+      saveLockConfig();
+      clearIdleLockTimer();
+      closeModal();
+      showToast('Kunci aplikasi dinonaktifkan.', 'warn');
+    }
+
+    async function handleRegenerateRecovery() {
+      if (!(await verifyCurrentPinFromModal())) return;
+      const code = genRecoveryCode();
+      lockCfg.recoveryHash = await sha256Hex(code);
+      saveLockConfig();
+      showRecoveryCodeOnce(code);
+    }
+
+    function showRecoveryCodeOnce(code) {
+      openModal('Simpan Kode Pemulihan Ini', `
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+            Kode ini hanya ditampilkan <strong>satu kali</strong>. Catat & simpan di tempat aman (mis. buku serah terima OK) untuk membuka aplikasi jika PIN lupa.
+          </div>
+          <div class="text-center py-3 rounded-xl bg-slate-900 text-white font-mono text-2xl font-extrabold tracking-[0.3em]">${esc(code)}</div>
+          <button onclick="closeModal(); showToast('Pengaturan kunci aplikasi disimpan.');" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-extrabold">Sudah Saya Catat</button>
+        </div>
+      `);
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (e) {
+        if (!persistWarned) {
+          persistWarned = true;
+          showToast('Penyimpanan lokal penuh/gagal — segera ekspor CSV!', 'error');
+        }
+        return false;
+      }
+    }
+
     function saveState(triggerSync = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      persistState();
       if (triggerSync && fbConfig.enabled && fbConfig.databaseURL) {
-        syncActiveCaseToFirebase();
+        scheduleSync();
       }
     }
 
@@ -1412,7 +1858,9 @@
         ? 'bg-rose-600 text-white'
         : (type === 'warn' ? 'bg-amber-600 text-white' : 'bg-slate-900 dark:bg-teal-600 text-white');
       el.className = `${colors} px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center justify-between gap-2 transition-all transform translate-y-0 opacity-100`;
-      el.innerHTML = `<span>${msg}</span>`;
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
@@ -1423,39 +1871,155 @@
     // =========================================================================
     // FIREBASE REALTIME DATABASE SYNC (units/{KodeUnit}/cases/{caseId})
     // =========================================================================
-    function mergeArrayById(localArr = [], remoteArr = []) {
+    const SYNC_ARRAYS = ['vitals', 'drugs', 'fluids', 'events', 'handovers', 'pacuHistory'];
+
+    // Gabungkan per id. Entri yang sudah dihapus (tombstone) tidak dihidupkan kembali.
+    // Bila id sama di dua sisi, yang updatedAt-nya lebih baru menang (seri: lokal).
+    function mergeArrayById(localArr = [], remoteArr = [], tomb = {}) {
       const map = new Map();
-      (remoteArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
-      (localArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+      toArray(remoteArr).forEach(item => {
+        if (item && isSafeId(item.id) && !tomb[item.id]) map.set(item.id, item);
+      });
+      toArray(localArr).forEach(item => {
+        if (!item || !isSafeId(item.id) || tomb[item.id]) return;
+        const r = map.get(item.id);
+        if (!r || (item.updatedAt || 0) >= (r.updatedAt || 0)) map.set(item.id, item);
+      });
       return Array.from(map.values());
     }
 
+    function sanitizeTombstone(t) {
+      if (!t || typeof t !== 'object') return null;
+      return {
+        type: String(t.type || ''),
+        by: String(t.by || ''),
+        at: String(t.at || ''),
+        ts: Number(t.ts) || 0,
+        item: t.item && typeof t.item === 'object' ? t.item : null
+      };
+    }
+
+    function mergeRemoteCase(c, remote) {
+      c.tombstones = c.tombstones || {};
+      const remoteTomb = remote.tombstones && typeof remote.tombstones === 'object' ? remote.tombstones : {};
+      Object.keys(remoteTomb).forEach(id => {
+        if (!isSafeId(id) || c.tombstones[id]) return;
+        const t = sanitizeTombstone(remoteTomb[id]);
+        if (t) c.tombstones[id] = t;
+      });
+
+      SYNC_ARRAYS.forEach(k => {
+        c[k] = mergeArrayById(c[k], remote[k], c.tombstones);
+        if (k === 'pacuHistory') c[k].sort((a, b) => cmpRec(b, a)); // terbaru di indeks 0
+        else c[k].sort(cmpRec);
+      });
+
+      // Bagian "meta" (pasien, checklist, teknik, SBAR, timer, TTD): versi yang lebih baru menang
+      if ((Number(remote.metaUpdatedAt) || 0) > (c.metaUpdatedAt || 0)) {
+        ['patient', 'technique'].forEach(k => {
+          if (remote[k] && typeof remote[k] === 'object') {
+            const next = { ...c[k] };
+            Object.keys(remote[k]).forEach(f => { next[f] = String(remote[k][f] ?? ''); });
+            c[k] = next;
+          }
+        });
+        if (remote.signIn && typeof remote.signIn === 'object') {
+          const next = { ...c.signIn };
+          Object.keys(remote.signIn).forEach(f => { next[f] = !!remote.signIn[f]; });
+          c.signIn = next;
+        }
+        if (remote.sbar && typeof remote.sbar === 'object') {
+          const next = { ...c.sbar };
+          ['s', 'b', 'a', 'r'].forEach(f => { if (remote.sbar[f] !== undefined) next[f] = String(remote.sbar[f] ?? ''); });
+          c.sbar = next;
+        }
+        if (typeof remote.timerSeconds === 'number') {
+          c.timerSeconds = remote.timerSeconds;
+          c.timerStartedAt = typeof remote.timerStartedAt === 'number' ? remote.timerStartedAt : null;
+          c.timerRunning = !!c.timerStartedAt;
+        }
+        if (typeof remote.signatureDataUrl === 'string' && /^data:image\/(png|svg\+xml)/.test(remote.signatureDataUrl)) {
+          c.signatureDataUrl = remote.signatureDataUrl;
+          c.signatureMeta = remote.signatureMeta && typeof remote.signatureMeta === 'object' ? remote.signatureMeta : null;
+        }
+        c.metaUpdatedAt = Number(remote.metaUpdatedAt) || 0;
+      }
+    }
+
     function buildSanitizedCasePayload(c) {
-      // Strictly exclude deviceLabel from all records
+      // deviceLabel tidak pernah dikirim ke cloud
+      const strip = ({ deviceLabel, ...rest }) => rest;
+      const mapArr = arr => (arr || []).map(strip);
       return {
         id: c.id,
         date: c.date,
-        timerSeconds: c.timerSeconds,
-        timerRunning: c.timerRunning,
+        timerSeconds: c.timerSeconds || 0,
+        timerRunning: !!c.timerStartedAt,
+        timerStartedAt: c.timerStartedAt || null,
         patient: { ...c.patient },
         signIn: { ...c.signIn },
         technique: { ...c.technique },
-        vitals: (c.vitals || []).map(({ deviceLabel, ...rest }) => rest),
-        drugs: (c.drugs || []).map(({ deviceLabel, ...rest }) => rest),
-        fluids: (c.fluids || []).map(({ deviceLabel, ...rest }) => rest),
-        events: (c.events || []).map(({ deviceLabel, ...rest }) => rest),
-        handovers: (c.handovers || []).map(({ deviceLabel, ...rest }) => rest),
+        vitals: mapArr(c.vitals),
+        drugs: mapArr(c.drugs),
+        fluids: mapArr(c.fluids),
+        events: mapArr(c.events),
+        handovers: mapArr(c.handovers),
         sbar: { ...c.sbar },
-        pacuHistory: (c.pacuHistory || []).map(({ deviceLabel, ...rest }) => rest),
+        pacuHistory: mapArr(c.pacuHistory),
+        tombstones: c.tombstones || {},
         signatureDataUrl: c.signatureDataUrl || null,
         signatureMeta: c.signatureMeta || null,
+        metaUpdatedAt: c.metaUpdatedAt || 0,
         updatedAt: nowHHMMSS()
       };
     }
 
-    async function syncActiveCaseToFirebase(manual = false) {
+    // Autentikasi: API key web Firebase (AIza...) -> login anonim -> ID token.
+    // Nilai lain pada kolom itu diperlakukan sebagai token/secret lama (tidak disarankan).
+    async function firebaseSignIn(key) {
+      if (fbAuth && fbAuth.refreshToken) {
+        const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(fbAuth.refreshToken)
+        });
+        if (r.ok) {
+          const d = await r.json();
+          fbAuth = { idToken: d.id_token, refreshToken: d.refresh_token, expiresAt: Date.now() + Number(d.expires_in) * 1000 };
+          return;
+        }
+      }
+      const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      if (!res.ok) throw new Error('AUTH_' + res.status);
+      const d = await res.json();
+      fbAuth = { idToken: d.idToken, refreshToken: d.refreshToken, expiresAt: Date.now() + Number(d.expiresIn) * 1000 };
+    }
+
+    async function getFirebaseAuthQuery() {
+      const key = (fbConfig.apiKey || '').trim();
+      if (!key) return '';
+      if (!/^AIza/.test(key)) return `?auth=${encodeURIComponent(key)}`;
+      if (!fbAuth || Date.now() > fbAuth.expiresAt - 60000) await firebaseSignIn(key);
+      return `?auth=${encodeURIComponent(fbAuth.idToken)}`;
+    }
+
+    function scheduleSync() {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncActiveCaseToFirebase(false), 700);
+    }
+
+    async function syncActiveCaseToFirebase(manual = false, opts = {}) {
       if (!fbConfig.enabled || !fbConfig.databaseURL) {
         updateSyncStatusUI('local');
+        return;
+      }
+      if (!/^https:\/\//i.test(fbConfig.databaseURL)) {
+        updateSyncStatusUI('error');
+        if (manual) showToast('Database URL harus diawali https://', 'error');
         return;
       }
       if (!navigator.onLine) {
@@ -1463,51 +2027,54 @@
         if (manual) showToast('Offline: data antre di localStorage', 'warn');
         return;
       }
-      if (syncInProgress) return;
+      if (syncInProgress) { syncQueued = true; return; } // jangan buang perubahan: ulangi setelah selesai
 
       syncInProgress = true;
       updateSyncStatusUI('syncing');
       const c = getActiveCase();
-      const baseUrl = fbConfig.databaseURL.replace(/\/+$/, '');
-      const unit = encodeURIComponent((fbConfig.unitCode || 'OK-01').trim());
-      const casePath = `${baseUrl}/units/${unit}/cases/${encodeURIComponent(c.id)}.json`;
-      const authQuery = fbConfig.apiKey ? `?auth=${encodeURIComponent(fbConfig.apiKey)}` : '';
+      const snapshot = () => JSON.stringify([
+        c.vitals, c.drugs, c.fluids, c.events, c.handovers, c.pacuHistory, c.tombstones,
+        c.patient, c.technique, c.signIn, c.sbar, c.timerSeconds, c.timerStartedAt,
+        c.metaUpdatedAt, c.signatureDataUrl ? c.signatureDataUrl.length : 0
+      ]);
+      const before = snapshot();
+      let failMsg = 'Gagal sinkron Firebase, tersimpan lokal';
 
       try {
-        // 1. Fetch remote case first to merge item-by-item without overwriting parallel entries
-        const getRes = await fetch(casePath + authQuery);
-        if (getRes.ok) {
-          const remoteCase = await getRes.json();
-          if (remoteCase && typeof remoteCase === 'object') {
-            c.vitals = mergeArrayById(c.vitals, remoteCase.vitals).sort((a, b) => a.time.localeCompare(b.time));
-            c.drugs = mergeArrayById(c.drugs, remoteCase.drugs);
-            c.fluids = mergeArrayById(c.fluids, remoteCase.fluids);
-            c.events = mergeArrayById(c.events, remoteCase.events);
-            c.handovers = mergeArrayById(c.handovers, remoteCase.handovers);
-            c.pacuHistory = mergeArrayById(c.pacuHistory, remoteCase.pacuHistory);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          }
-        }
+        const baseUrl = fbConfig.databaseURL.replace(/\/+$/, '');
+        const unit = encodeURIComponent((fbConfig.unitCode || 'OK-01').trim());
+        const casePath = `${baseUrl}/units/${unit}/cases/${encodeURIComponent(c.id)}.json`;
+        const authQuery = await getFirebaseAuthQuery();
 
-        // 2. Patch merged case payload back to units/{KodeUnit}/cases/{caseId}
-        const payload = buildSanitizedCasePayload(c);
+        // 1. Tarik data remote lalu gabungkan per entri
+        const getRes = await fetch(casePath + authQuery);
+        if (getRes.status === 401 || getRes.status === 403) {
+          failMsg = 'Ditolak Firebase (401/403): cek API key, Authentication Anonymous, dan Rules';
+          throw new Error('HTTP ' + getRes.status);
+        }
+        if (!getRes.ok) throw new Error(`HTTP ${getRes.status}`);
+        const remote = await getRes.json();
+        if (remote && typeof remote === 'object') mergeRemoteCase(c, remote);
+
+        // 2. Kirim hasil gabungan
         const putRes = await fetch(casePath + authQuery, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(buildSanitizedCasePayload(c))
         });
-
         if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+
+        const changed = snapshot() !== before;
+        if (changed) persistState();
         updateSyncStatusUI('synced');
-        if (manual) {
-          refreshAllViews();
-          showToast(`Tersinkron ke units/${fbConfig.unitCode}/cases/${c.id}`);
-        }
+        if (manual) showToast(`Tersinkron ke units/${fbConfig.unitCode}/cases/${c.id}`);
+        if (manual || (changed && opts.refresh && !isTypingNow())) refreshAllViews();
       } catch (err) {
         updateSyncStatusUI('error');
-        if (manual) showToast('Gagal sinkron Firebase, tersimpan lokal', 'error');
+        if (manual) showToast(failMsg, 'error');
       } finally {
         syncInProgress = false;
+        if (syncQueued) { syncQueued = false; scheduleSync(); }
       }
     }
 
@@ -1551,8 +2118,11 @@
       openModal('Firebase Sync & Kode Unit (1 Device = 1 Perawat = 1 Pasien)', `
         <form onsubmit="saveFirebaseConfigForm(event)" class="space-y-3">
           <div class="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-[11px] text-teal-900 dark:text-teal-200">
-            Jalur isolasi kasus: <strong class="font-mono">units/<span id="prev-fb-unit">${fbConfig.unitCode || 'OK-01'}</span>/cases/${c.id}</strong><br/>
-            Mendukung input paralel multi-perangkat dan offline-first tanpa saling menimpa.
+            Jalur isolasi kasus: <strong class="font-mono">units/<span id="prev-fb-unit">${esc(fbConfig.unitCode || 'OK-01')}</span>/cases/${esc(c.id)}</strong><br/>
+            Entri digabung per item (tidak saling menimpa) dan dicek ulang tiap 15 detik.
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+            Data pasien dikirim ke cloud — pastikan sesuai kebijakan data RS. Di Firebase Console aktifkan <strong>Authentication → Anonymous</strong> dan atur Rules <span class="font-mono">auth != null</span>. Jangan biarkan database terbuka (read/write: true).
           </div>
           <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700">
             <span class="text-xs font-bold">Aktifkan Sinkronisasi Realtime DB</span>
@@ -1561,20 +2131,20 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold mb-1">Kode Unit / Kamar OK</label>
-              <input type="text" id="fb-unit" value="${fbConfig.unitCode || 'OK-01'}" oninput="document.getElementById('prev-fb-unit').textContent = this.value || 'OK-01'" placeholder="OK-01" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono uppercase">
+              <input type="text" id="fb-unit" value="${esc(fbConfig.unitCode || 'OK-01')}" oninput="document.getElementById('prev-fb-unit').textContent = this.value || 'OK-01'" placeholder="OK-01" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono uppercase">
             </div>
             <div>
               <label class="block text-[11px] font-bold mb-1">Project ID</label>
-              <input type="text" id="fb-project" value="${fbConfig.projectId || ''}" placeholder="anespulse-rs" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
+              <input type="text" id="fb-project" value="${esc(fbConfig.projectId || '')}" placeholder="anespulse-rs" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
             </div>
           </div>
           <div>
-            <label class="block text-[11px] font-bold mb-1">Firebase Database URL</label>
-            <input type="url" id="fb-url" value="${fbConfig.databaseURL || ''}" placeholder="https://project-id-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
+            <label class="block text-[11px] font-bold mb-1">Firebase Database URL (https)</label>
+            <input type="url" id="fb-url" value="${esc(fbConfig.databaseURL || '')}" placeholder="https://project-id-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
           </div>
           <div>
-            <label class="block text-[11px] font-bold mb-1">API Key / Database Secret (Opsional)</label>
-            <input type="password" id="fb-apikey" value="${fbConfig.apiKey || ''}" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
+            <label class="block text-[11px] font-bold mb-1">Web API Key Firebase (AIza…) — dipakai untuk login anonim</label>
+            <input type="password" id="fb-apikey" value="${esc(fbConfig.apiKey || '')}" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono">
           </div>
           <div class="flex gap-2 pt-1">
             <button type="button" onclick="syncActiveCaseToFirebase(true)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Sync Sekarang</button>
@@ -1586,11 +2156,18 @@
 
     function saveFirebaseConfigForm(e) {
       e.preventDefault();
-      fbConfig.enabled = document.getElementById('fb-enabled').checked;
+      const url = document.getElementById('fb-url').value.trim();
+      const enabled = document.getElementById('fb-enabled').checked;
+      if (enabled && !/^https:\/\//i.test(url)) {
+        showToast('Database URL wajib diawali https://', 'error');
+        return;
+      }
+      fbConfig.enabled = enabled;
       fbConfig.unitCode = (document.getElementById('fb-unit').value || 'OK-01').trim().toUpperCase();
       fbConfig.projectId = document.getElementById('fb-project').value.trim();
-      fbConfig.databaseURL = document.getElementById('fb-url').value.trim();
+      fbConfig.databaseURL = url;
       fbConfig.apiKey = document.getElementById('fb-apikey').value.trim();
+      fbAuth = null;
       saveFirebaseConfig();
       closeModal();
       if (fbConfig.enabled && fbConfig.databaseURL) {
@@ -1701,16 +2278,50 @@
     }
 
     // =========================================================================
-    // TIMER & 5-MINUTE VITAL SIGN REMINDER ENGINE
+    // TIMER (BERBASIS CAP WAKTU) & PENGINGAT VITAL SIGN 5 MENIT
     // =========================================================================
+    function getElapsedSeconds(c) {
+      const running = c.timerStartedAt ? Math.max(0, Math.floor((Date.now() - c.timerStartedAt) / 1000)) : 0;
+      return (c.timerSeconds || 0) + running;
+    }
+
+    let reminderTick = 0;
     setInterval(() => {
       const c = getActiveCase();
-      if (c && c.timerRunning) {
-        c.timerSeconds = (c.timerSeconds || 0) + 1;
-        updateTimerUI();
-        if (c.timerSeconds % 15 === 0) check5MinVitalReminder();
-      }
+      if (!c) return;
+      updateTimerUI();
+      if (++reminderTick % 5 === 0) check5MinVitalReminder();
     }, 1000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        updateTimerUI();
+        check5MinVitalReminder();
+      }
+    });
+
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !audioCtx) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function soundVitalAlarm() {
+      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+      try {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.frequency.value = 880;
+        g.gain.value = 0.08;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + 0.35);
+      } catch (e) {}
+    }
 
     function check5MinVitalReminder() {
       const c = getActiveCase();
@@ -1723,6 +2334,11 @@
       const elapsedMs = Date.now() - (c.lastVitalTimestamp || Date.now());
       if (elapsedMs > 5 * 60 * 1000) {
         alertEl.classList.remove('hidden');
+        const key = c.id + ':' + (c.lastVitalTimestamp || 0);
+        if (lastAlarmKey !== key) { // bunyi/getar sekali per interval terlewati
+          lastAlarmKey = key;
+          soundVitalAlarm();
+        }
       } else {
         alertEl.classList.add('hidden');
       }
@@ -1730,7 +2346,7 @@
 
     function updateTimerUI() {
       const c = getActiveCase();
-      const s = c.timerSeconds || 0;
+      const s = getElapsedSeconds(c);
       const hh = String(Math.floor(s / 3600)).padStart(2, '0');
       const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const ss = String(s % 60).padStart(2, '0');
@@ -1757,9 +2373,18 @@
 
     function toggleAnesTimer() {
       const c = getActiveCase();
-      c.timerRunning = !c.timerRunning;
-      saveState(false);
+      if (c.timerStartedAt) {
+        c.timerSeconds = getElapsedSeconds(c);
+        c.timerStartedAt = null;
+        c.timerRunning = false;
+      } else {
+        c.timerStartedAt = Date.now();
+        c.timerRunning = true;
+      }
+      touchMeta(c);
+      saveState();
       updateTimerUI();
+      check5MinVitalReminder();
     }
 
     // =========================================================================
@@ -1807,6 +2432,7 @@
         document.getElementById('card-spo2').textContent = `${lastV.spo2}%`;
         document.getElementById('card-etco2').textContent = lastV.etco2 || '-';
         document.getElementById('card-temp').textContent = lastV.temp ? `${lastV.temp}°C` : '-';
+        flagVitals(lastV);
       }
 
       const fb = calcFluidBalance(c);
@@ -1819,6 +2445,20 @@
       const totalLogs = c.vitals.length + c.drugs.length + c.fluids.length + c.events.length + (c.pacuHistory?.length || 0) + (c.handovers?.length || 0);
       document.getElementById('desktop-log-badge').textContent = totalLogs;
       check5MinVitalReminder();
+    }
+
+    // Penanda warna sederhana untuk nilai di luar ambang (lihat ALERT_THRESHOLDS). Bukan pengganti alarm monitor.
+    function flagVitals(v) {
+      const T = ALERT_THRESHOLDS;
+      const mapVal = calcMAP(v.sbp, v.dbp);
+      const flag = (ids, bad) => ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.color = bad ? '#f43f5e' : '';
+      });
+      flag(['bar-map', 'card-map'], typeof mapVal === 'number' && mapVal < T.mapLow);
+      flag(['bar-bp', 'card-bp'], Number(v.sbp) < T.sbpLow);
+      flag(['bar-hr', 'card-hr'], Number(v.hr) < T.hrLow || Number(v.hr) > T.hrHigh);
+      flag(['bar-spo2', 'card-spo2'], Number(v.spo2) < T.spo2Low);
     }
 
     function calcFluidBalance(c) {
@@ -1841,8 +2481,8 @@
 
       const spanSel = document.getElementById('inp-pt-span');
       const nurseSel = document.getElementById('inp-pt-nurse');
-      spanSel.innerHTML = state.masterStaff.filter(s => s.role === 'span').map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-      nurseSel.innerHTML = state.masterStaff.filter(s => s.role === 'nurse').map(s => `<option value="${s.name}">${s.name} [${s.code}]</option>`).join('');
+      spanSel.innerHTML = state.masterStaff.filter(s => s.role === 'span').map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+      nurseSel.innerHTML = state.masterStaff.filter(s => s.role === 'nurse').map(s => `<option value="${esc(s.name)}">${esc(s.name)} [${esc(s.code)}]</option>`).join('');
 
       document.getElementById('inp-pt-name').value = p.name;
       document.getElementById('inp-pt-rm').value = p.rm;
@@ -1892,6 +2532,7 @@
       c.patient.nurse = document.getElementById('inp-pt-nurse').value;
       const st = state.masterStaff.find(s => s.role === 'nurse' && s.name === c.patient.nurse);
       if (st) c.patient.nurseCode = st.code;
+      touchMeta(c);
       saveState();
       refreshContextUI();
     }
@@ -1899,6 +2540,7 @@
     function toggleSignInItem(key) {
       const c = getActiveCase();
       c.signIn[key] = !c.signIn[key];
+      touchMeta(c);
       saveState();
       populatePhaseForms();
     }
@@ -1910,6 +2552,7 @@
       c.technique.vent = document.getElementById('inp-tech-vent').value;
       c.technique.line = document.getElementById('inp-tech-line').value;
       c.technique.pos = document.getElementById('inp-tech-pos').value;
+      touchMeta(c);
       saveState();
     }
 
@@ -1935,7 +2578,7 @@
 
     function submitInlineVital(e) {
       e.preventDefault();
-      addVitalRecord(
+      const ok = addVitalRecord(
         document.getElementById('v-time').value || nowHHMM(),
         document.getElementById('v-sbp').value,
         document.getElementById('v-dbp').value,
@@ -1945,31 +2588,43 @@
         document.getElementById('v-temp').value,
         document.getElementById('v-note').value
       );
-      document.getElementById('v-note').value = '';
-      document.getElementById('v-time').value = nowHHMM();
+      if (ok) {
+        document.getElementById('v-note').value = '';
+        document.getElementById('v-time').value = nowHHMM();
+      }
     }
 
     function addVitalRecord(time, sbp, dbp, hr, spo2, etco2, temp, note) {
       const c = getActiveCase();
-      const audit = makeAuditMeta();
-      c.vitals.push({
-        id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      const rec = {
         time,
         sbp: parseNum(sbp),
         dbp: parseNum(dbp),
         hr: parseNum(hr),
         spo2: parseNum(spo2),
-        etco2: etco2 ? parseNum(etco2) : '',
-        temp: temp ? parseNum(temp) : '',
-        note: note || '',
+        etco2: optNum(etco2),
+        temp: optNum(temp)
+      };
+      const err = validateVital(rec);
+      if (err) {
+        showToast(err, 'error');
+        return false;
+      }
+      const audit = makeAuditMeta();
+      c.vitals.push({
+        id: makeId('v'),
+        ts: Date.now(),
+        ...rec,
+        note: String(note || '').trim(),
         createdBy: audit.createdBy,
         inputAt: audit.inputAt
       });
-      c.vitals.sort((a, b) => a.time.localeCompare(b.time));
+      c.vitals.sort(cmpRec);
       c.lastVitalTimestamp = Date.now();
       saveState();
       refreshAllViews();
       showToast(`Vital ${time} dicatat oleh ${audit.createdBy}`);
+      return true;
     }
 
     function fillDrugPreset(name, dose, unit, route, prefix = 'd') {
@@ -1980,27 +2635,50 @@
       document.getElementById(`${prefix}-time`).value = nowHHMM();
     }
 
+    // Pengecekan sederhana (kecocokan teks) antara nama obat dan alergi yang tercatat.
+    function checkAllergyConflict(name) {
+      const c = getActiveCase();
+      const allergy = String(c.patient.allergy || '').toLowerCase().trim();
+      if (!allergy || allergy === 'tidak ada' || allergy === '-') return null;
+      const drug = String(name || '').toLowerCase().trim();
+      const firstWord = drug.split(/\s+/)[0] || '';
+      const tokens = allergy.split(/[\/,;()+]|\bdan\b|\batau\b/).map(t => t.trim()).filter(t => t.length >= 4);
+      return tokens.find(t => drug.includes(t) || (firstWord.length >= 4 && t.includes(firstWord))) || null;
+    }
+
     function submitInlineDrug(e) {
       e.preventDefault();
-      addDrugRecord(
+      const ok = addDrugRecord(
         document.getElementById('d-time').value || nowHHMM(),
         document.getElementById('d-name').value,
         document.getElementById('d-dose').value,
         document.getElementById('d-unit').value,
         document.getElementById('d-route').value
       );
-      document.getElementById('d-name').value = '';
-      document.getElementById('d-dose').value = '';
+      if (ok) {
+        document.getElementById('d-name').value = '';
+        document.getElementById('d-dose').value = '';
+      }
     }
 
     function addDrugRecord(time, name, dose, unit, route) {
       const c = getActiveCase();
+      const nm = String(name || '').trim();
+      const dz = parseNum(dose);
+      if (!TIME_RE.test(time || '')) { showToast('Jam tidak valid (format HH:MM)', 'error'); return false; }
+      if (!nm) { showToast('Nama obat wajib diisi', 'error'); return false; }
+      if (!Number.isFinite(dz) || dz <= 0) { showToast('Dosis harus berupa angka lebih dari 0', 'error'); return false; }
+      const hit = checkAllergyConflict(nm);
+      if (hit && !confirm(`⚠ ALERGI TERCATAT: "${c.patient.allergy}".\nObat "${nm}" mungkin terkait (${hit}).\n\nTetap catat obat ini?`)) {
+        return false;
+      }
       const audit = makeAuditMeta();
       c.drugs.push({
-        id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('d'),
+        ts: Date.now(),
         time,
-        name,
-        dose: String(dose).replace(',', '.'),
+        name: nm,
+        dose: String(dz),
         unit,
         route,
         createdBy: audit.createdBy,
@@ -2008,7 +2686,8 @@
       });
       saveState();
       refreshAllViews();
-      showToast(`Obat ${name} dicatat (${audit.createdBy})`);
+      showToast(`Obat ${nm} dicatat (${audit.createdBy})`);
+      return true;
     }
 
     function fillFluidPreset(dir, name, vol, prefix = 'f') {
@@ -2020,31 +2699,41 @@
 
     function submitInlineFluid(e) {
       e.preventDefault();
-      addFluidRecord(
+      const ok = addFluidRecord(
         document.getElementById('f-time').value || nowHHMM(),
         document.getElementById('f-dir').value,
         document.getElementById('f-name').value,
         document.getElementById('f-vol').value
       );
-      document.getElementById('f-name').value = '';
-      document.getElementById('f-vol').value = '';
+      if (ok) {
+        document.getElementById('f-name').value = '';
+        document.getElementById('f-vol').value = '';
+      }
     }
 
     function addFluidRecord(time, dir, name, vol) {
       const c = getActiveCase();
+      const nm = String(name || '').trim();
+      const v = parseNum(vol);
+      if (!TIME_RE.test(time || '')) { showToast('Jam tidak valid (format HH:MM)', 'error'); return false; }
+      if (!['IN', 'EBL', 'URINE'].includes(dir)) { showToast('Jenis cairan tidak valid', 'error'); return false; }
+      if (!nm) { showToast('Jenis cairan wajib diisi', 'error'); return false; }
+      if (!Number.isFinite(v) || v <= 0 || v > 20000) { showToast('Volume harus angka 1–20000 mL', 'error'); return false; }
       const audit = makeAuditMeta();
       c.fluids.push({
-        id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('f'),
+        ts: Date.now(),
         time,
         dir,
-        name,
-        vol: parseNum(vol) || 0,
+        name: nm,
+        vol: v,
         createdBy: audit.createdBy,
         inputAt: audit.inputAt
       });
       saveState();
       refreshAllViews();
       showToast(`Cairan dicatat (${audit.createdBy})`);
+      return true;
     }
 
     function fillEventPreset(desc, prefix = 'e') {
@@ -2054,26 +2743,31 @@
 
     function submitInlineEvent(e) {
       e.preventDefault();
-      addEventRecord(
+      const ok = addEventRecord(
         document.getElementById('e-time').value || nowHHMM(),
         document.getElementById('e-desc').value
       );
-      document.getElementById('e-desc').value = '';
+      if (ok) document.getElementById('e-desc').value = '';
     }
 
     function addEventRecord(time, desc) {
       const c = getActiveCase();
+      const d = String(desc || '').trim();
+      if (!TIME_RE.test(time || '')) { showToast('Jam tidak valid (format HH:MM)', 'error'); return false; }
+      if (!d) { showToast('Uraian kejadian wajib diisi', 'error'); return false; }
       const audit = makeAuditMeta();
       c.events.push({
-        id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('e'),
+        ts: Date.now(),
         time,
-        desc,
+        desc: d,
         createdBy: audit.createdBy,
         inputAt: audit.inputAt
       });
       saveState();
       refreshAllViews();
       showToast(`Kejadian dicatat (${audit.createdBy})`);
+      return true;
     }
 
     // =========================================================================
@@ -2082,7 +2776,7 @@
     function renderSvgChart() {
       const c = getActiveCase();
       const container = document.getElementById('intra-svg-chart-container');
-      const vitals = c.vitals;
+      const vitals = c.vitals.filter(v => [v.sbp, v.dbp, v.hr, v.spo2].every(x => typeof x === 'number' && Number.isFinite(x)));
 
       if (!vitals || vitals.length === 0) {
         container.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">Belum ada data vital sign untuk digambar.</div>`;
@@ -2136,7 +2830,7 @@
           <polygon points="${x - 5},${ySbp - 4} ${x + 5},${ySbp - 4} ${x},${ySbp + 3}" fill="#f43f5e" />
           <polygon points="${x - 5},${yDbp + 4} ${x + 5},${yDbp + 4} ${x},${yDbp - 3}" fill="#f43f5e" />
           <circle cx="${x}" cy="${yHr}" r="4" fill="#10b981" />
-          <text x="${x}" y="${h - 10}" text-anchor="middle" fill="${textColor}" font-size="10" font-family="JetBrains Mono">${v.time}</text>
+          <text x="${x}" y="${h - 10}" text-anchor="middle" fill="${textColor}" font-size="10" font-family="JetBrains Mono">${esc(v.time)}</text>
         `;
       });
 
@@ -2164,11 +2858,11 @@
       container.innerHTML = all.map(item => `
         <div class="py-2 flex items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">${item.time}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${item.badgeClass}">${item.badge}</span>
-            <span class="font-medium text-slate-800 dark:text-slate-200 truncate">${item.title}</span>
+            <span class="font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">${esc(item.time)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${item.badgeClass}">${esc(item.badge)}</span>
+            <span class="font-medium text-slate-800 dark:text-slate-200 truncate">${esc(item.title)}</span>
           </div>
-          <span class="text-[10px] text-slate-400 shrink-0 tabular-nums font-mono">${item.createdBy} • ${item.inputAt}</span>
+          <span class="text-[10px] text-slate-400 shrink-0 tabular-nums font-mono">${esc(item.createdBy)} • ${esc(item.inputAt)}</span>
         </div>
       `).join('');
     }
@@ -2243,6 +2937,7 @@
         ? `Hemodinamik akhir (${lastV.time}): TD ${lastV.sbp}/${lastV.dbp} mmHg, HR ${lastV.hr} x/mnt, SpO₂ ${lastV.spo2}%. Balance cairan Net ${fb.net >= 0 ? '+' : ''}${fb.net} mL (Input ${fb.inVol} mL, EBL ${fb.ebl} mL, Urine ${fb.urine} mL).`
         : `Balance cairan Net ${fb.net} mL.`;
       c.sbar.r = `Oksigenasi nasal kanul 3 lpm, observasi TD/HR/SpO₂ tiap 15 menit, pantau skala nyeri & PONV, target pindah ruangan bila skor pemulihan terpenuhi.`;
+      touchMeta(c);
       saveState();
       renderPacuTab();
       showToast('SBAR terisi otomatis dari data Intra-Op');
@@ -2254,6 +2949,7 @@
       c.sbar.b = document.getElementById('sbar-b').value;
       c.sbar.a = document.getElementById('sbar-a').value;
       c.sbar.r = document.getElementById('sbar-r').value;
+      touchMeta(c);
       saveState();
     }
 
@@ -2298,7 +2994,8 @@
       const audit = makeAuditMeta();
 
       c.pacuHistory.unshift({
-        id: 'pacu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('pacu'),
+        ts: Date.now(),
         time: nowHHMM(),
         scaleName: scale.name,
         score: total,
@@ -2337,77 +3034,60 @@
         <div class="p-2.5 flex items-center justify-between gap-2 text-xs bg-white dark:bg-ok-surface">
           <div>
             <div>
-              <span class="font-mono font-bold mr-2 tabular-nums">${h.time}</span>
-              <span class="font-semibold">${h.scaleName}</span>
+              <span class="font-mono font-bold mr-2 tabular-nums">${esc(h.time)}</span>
+              <span class="font-semibold">${esc(h.scaleName)}</span>
             </div>
-            <div class="text-[10px] font-mono text-slate-400">Oleh: ${h.createdBy || c.patient.nurse} • Input: ${h.inputAt || h.time}</div>
+            <div class="text-[10px] font-mono text-slate-400">Oleh: ${esc(h.createdBy || c.patient.nurse)} • Input: ${esc(h.inputAt || h.time)}</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-mono font-extrabold px-2 py-0.5 rounded ${h.ready ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">Skor: ${h.score}</span>
+            <span class="font-mono font-extrabold px-2 py-0.5 rounded ${h.ready ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">Skor: ${esc(h.score)}</span>
           </div>
         </div>
       `).join('');
     }
 
     // =========================================================================
-    // MENU 3: LOG & AUDIT TIMELINE (WITH createdBy + inputAt)
+    // MENU 3: LOG & AUDIT TIMELINE (WITH createdBy + inputAt + riwayat revisi)
     // =========================================================================
     function buildUnifiedTimeline(c) {
       const items = [];
-      c.vitals.forEach(v => items.push({
-        id: v.id, type: 'vital', time: v.time,
-        badge: 'Vital', badgeClass: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
-        title: `TD ${v.sbp}/${v.dbp} (MAP ${calcMAP(v.sbp, v.dbp)}) • HR ${v.hr} • SpO₂ ${v.spo2}%`,
-        meta: [v.etco2 ? `EtCO₂ ${v.etco2}` : '', v.temp ? `${v.temp}°C` : '', v.note].filter(Boolean).join(' • '),
-        createdBy: v.createdBy || c.patient.nurse,
-        inputAt: v.inputAt || v.time
-      }));
-      c.drugs.forEach(d => items.push({
-        id: d.id, type: 'obat', time: d.time,
-        badge: 'Obat', badgeClass: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
-        title: `${d.name} ${d.dose} ${d.unit}`,
-        meta: d.route,
-        createdBy: d.createdBy || c.patient.nurse,
-        inputAt: d.inputAt || d.time
-      }));
+      const push = (rec, type, badge, badgeClass, title, meta) => {
+        const edited = rec.editedBy ? `Diedit: ${rec.editedBy} (${rec.editedAt || ''})` : '';
+        items.push({
+          id: rec.id, type, rec,
+          time: String(rec.time || ''),
+          badge, badgeClass, title,
+          meta: [meta, edited].filter(Boolean).join(' • '),
+          createdBy: String(rec.createdBy || c.patient.nurse || ''),
+          inputAt: String(rec.inputAt || rec.time || '')
+        });
+      };
+
+      c.vitals.forEach(v => push(v, 'vital', 'Vital', 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
+        `TD ${v.sbp}/${v.dbp} (MAP ${calcMAP(v.sbp, v.dbp)}) • HR ${v.hr} • SpO₂ ${v.spo2}%`,
+        [(v.etco2 === '' || v.etco2 == null) ? '' : `EtCO₂ ${v.etco2}`, (v.temp === '' || v.temp == null) ? '' : `${v.temp}°C`, v.note].filter(Boolean).join(' • ')));
+
+      c.drugs.forEach(d => push(d, 'obat', 'Obat', 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
+        `${d.name} ${d.dose} ${d.unit}`, d.route || ''));
+
       c.fluids.forEach(f => {
         const prefix = f.dir === 'IN' ? '+' : '-';
         const lbl = f.dir === 'IN' ? 'Input' : (f.dir === 'EBL' ? 'EBL' : 'Urine');
-        items.push({
-          id: f.id, type: 'cairan', time: f.time,
-          badge: lbl, badgeClass: f.dir === 'IN' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
-          title: `${f.name}: ${prefix}${f.vol} mL`,
-          meta: 'Fluid Balance',
-          createdBy: f.createdBy || c.patient.nurse,
-          inputAt: f.inputAt || f.time
-        });
+        push(f, 'cairan', lbl,
+          f.dir === 'IN' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+          `${f.name}: ${prefix}${f.vol} mL`, 'Fluid Balance');
       });
-      c.events.forEach(e => items.push({
-        id: e.id, type: 'kejadian', time: e.time,
-        badge: 'Kejadian', badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-        title: e.desc,
-        meta: 'Timeline Klinis',
-        createdBy: e.createdBy || c.patient.nurse,
-        inputAt: e.inputAt || e.time
-      }));
-      (c.pacuHistory || []).forEach(p => items.push({
-        id: p.id, type: 'pacu', time: p.time,
-        badge: 'PACU', badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-        title: `${p.scaleName}: Skor ${p.score} (${p.ready ? 'Layak Pindah' : 'Observasi'})`,
-        meta: 'Skor Pemulihan',
-        createdBy: p.createdBy || c.patient.nurse,
-        inputAt: p.inputAt || p.time
-      }));
-      (c.handovers || []).forEach(h => items.push({
-        id: h.id, type: 'operan', time: h.time,
-        badge: 'Operan ID', badgeClass: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
-        title: `Serah Terima: ${h.from} → ${h.to} [${h.toCode || ''}]`,
-        meta: h.note || 'Verifikasi Barcode ID',
-        createdBy: h.createdBy || h.to,
-        inputAt: h.inputAt || h.time
-      }));
 
-      return items.sort((a, b) => b.time.localeCompare(a.time) || b.inputAt.localeCompare(a.inputAt));
+      c.events.forEach(e => push(e, 'kejadian', 'Kejadian', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+        String(e.desc || ''), 'Timeline Klinis'));
+
+      (c.pacuHistory || []).forEach(p => push(p, 'pacu', 'PACU', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        `${p.scaleName}: Skor ${p.score} (${p.ready ? 'Layak Pindah' : 'Observasi'})`, 'Skor Pemulihan'));
+
+      (c.handovers || []).forEach(h => push(h, 'operan', 'Operan ID', 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+        `Serah Terima: ${h.from} → ${h.to} [${h.toCode || ''}]`, h.note || 'Verifikasi Barcode ID'));
+
+      return items.sort((a, b) => cmpRec(b.rec, a.rec) || b.inputAt.localeCompare(a.inputAt));
     }
 
     function setLogFilter(filter) {
@@ -2435,9 +3115,9 @@
       if (currentLogFilter !== 'all') items = items.filter(i => i.type === currentLogFilter);
       if (q) {
         items = items.filter(i =>
-          i.title.toLowerCase().includes(q) ||
-          i.meta.toLowerCase().includes(q) ||
-          i.createdBy.toLowerCase().includes(q)
+          String(i.title).toLowerCase().includes(q) ||
+          String(i.meta).toLowerCase().includes(q) ||
+          String(i.createdBy).toLowerCase().includes(q)
         );
       }
 
@@ -2451,34 +3131,45 @@
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
-              <span class="font-mono text-xs font-extrabold text-slate-700 dark:text-slate-200 tabular-nums">${item.time}</span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${item.badgeClass}">${item.badge}</span>
-              ${item.meta ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${item.meta}</span>` : ''}
+              <span class="font-mono text-xs font-extrabold text-slate-700 dark:text-slate-200 tabular-nums">${esc(item.time)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${item.badgeClass}">${esc(item.badge)}</span>
+              ${item.meta ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${esc(item.meta)}</span>` : ''}
             </div>
-            <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">${item.title}</div>
+            <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">${esc(item.title)}</div>
             <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-              Pencatat: <strong class="text-slate-700 dark:text-slate-300">${item.createdBy}</strong> • Input Aktual: <strong>${item.inputAt}</strong>
+              Pencatat: <strong class="text-slate-700 dark:text-slate-300">${esc(item.createdBy)}</strong> • Input Aktual: <strong>${esc(item.inputAt)}</strong>
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            ${item.type === 'vital' ? `<button onclick="openEditLogModal('${item.type}', '${item.id}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-teal-600">Edit</button>` : ''}
-            <button onclick="deleteLogItem('${item.type}', '${item.id}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-rose-600 hover:bg-rose-50">Hapus</button>
+            ${item.type === 'vital' ? `<button onclick="openEditLogModal('vital', '${esc(item.id)}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-teal-600">Edit</button>` : ''}
+            <button onclick="deleteLogItem('${esc(item.type)}', '${esc(item.id)}')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-rose-600 hover:bg-rose-50">Hapus</button>
           </div>
         </div>
       `).join('');
     }
 
+    const LOG_COLLECTIONS = { vital: 'vitals', obat: 'drugs', cairan: 'fluids', kejadian: 'events', pacu: 'pacuHistory', operan: 'handovers' };
+
+    // Hapus = tombstone (soft delete): entri keluar dari tampilan tetapi tetap tercatat untuk audit
+    // dan tidak muncul kembali setelah sinkronisasi.
     function deleteLogItem(type, id) {
       const c = getActiveCase();
-      if (type === 'vital') c.vitals = c.vitals.filter(x => x.id !== id);
-      else if (type === 'obat') c.drugs = c.drugs.filter(x => x.id !== id);
-      else if (type === 'cairan') c.fluids = c.fluids.filter(x => x.id !== id);
-      else if (type === 'kejadian') c.events = c.events.filter(x => x.id !== id);
-      else if (type === 'pacu') c.pacuHistory = c.pacuHistory.filter(x => x.id !== id);
-      else if (type === 'operan') c.handovers = c.handovers.filter(x => x.id !== id);
+      const key = LOG_COLLECTIONS[type];
+      if (!key) return;
+      const item = c[key].find(x => x.id === id);
+      if (!item) return;
+      if (!confirm('Hapus entri ini?\n\nEntri tidak tampil lagi, tetapi tetap tercatat sebagai "dihapus" di jejak audit (CSV).')) return;
+      const audit = makeAuditMeta();
+      c.tombstones = c.tombstones || {};
+      c.tombstones[id] = { type, by: audit.createdBy, at: audit.inputAt, ts: Date.now(), item: JSON.parse(JSON.stringify(item)) };
+      c[key] = c[key].filter(x => x.id !== id);
+      if (key === 'vitals') {
+        const last = c.vitals[c.vitals.length - 1];
+        if (!last) c.lastVitalTimestamp = Date.now();
+      }
       saveState();
       refreshAllViews();
-      showToast('Entri log dihapus');
+      showToast('Entri dihapus (tercatat di jejak audit)');
     }
 
     function openEditLogModal(type, id) {
@@ -2486,20 +3177,22 @@
       if (type === 'vital') {
         const v = c.vitals.find(x => x.id === id);
         if (!v) return;
+        const inputCls = 'w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono';
         openModal('Edit Vital Sign (Revisi Audit)', `
-          <form onsubmit="saveEditedVital(event, '${id}')" class="space-y-2.5">
+          <form onsubmit="saveEditedVital(event, '${esc(id)}')" class="space-y-2.5">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Pencatat asli dipertahankan. Nilai lama disimpan di riwayat revisi.</div>
             <div class="grid grid-cols-3 gap-2">
-              <div><label class="text-[11px] font-bold">Jam Klinis</label><input type="time" id="ev-time" value="${v.time}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
-              <div><label class="text-[11px] font-bold">Sistolik</label><input type="text" inputmode="decimal" id="ev-sbp" value="${v.sbp}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
-              <div><label class="text-[11px] font-bold">Diastolik</label><input type="text" inputmode="decimal" id="ev-dbp" value="${v.dbp}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
+              <div><label class="text-[11px] font-bold">Jam Klinis</label><input type="time" id="ev-time" value="${esc(v.time)}" class="${inputCls}"></div>
+              <div><label class="text-[11px] font-bold">Sistolik</label><input type="text" inputmode="decimal" id="ev-sbp" value="${esc(v.sbp)}" class="${inputCls}"></div>
+              <div><label class="text-[11px] font-bold">Diastolik</label><input type="text" inputmode="decimal" id="ev-dbp" value="${esc(v.dbp)}" class="${inputCls}"></div>
             </div>
             <div class="grid grid-cols-4 gap-2">
-              <div><label class="text-[11px] font-bold">HR</label><input type="text" inputmode="decimal" id="ev-hr" value="${v.hr}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
-              <div><label class="text-[11px] font-bold">SpO₂</label><input type="text" inputmode="decimal" id="ev-spo2" value="${v.spo2}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
-              <div><label class="text-[11px] font-bold">EtCO₂</label><input type="text" inputmode="decimal" id="ev-etco2" value="${v.etco2}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
-              <div><label class="text-[11px] font-bold">Suhu</label><input type="text" inputmode="decimal" id="ev-temp" value="${v.temp}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono"></div>
+              <div><label class="text-[11px] font-bold">HR</label><input type="text" inputmode="decimal" id="ev-hr" value="${esc(v.hr)}" class="${inputCls}"></div>
+              <div><label class="text-[11px] font-bold">SpO₂</label><input type="text" inputmode="decimal" id="ev-spo2" value="${esc(v.spo2)}" class="${inputCls}"></div>
+              <div><label class="text-[11px] font-bold">EtCO₂</label><input type="text" inputmode="decimal" id="ev-etco2" value="${esc(v.etco2)}" class="${inputCls}"></div>
+              <div><label class="text-[11px] font-bold">Suhu</label><input type="text" inputmode="decimal" id="ev-temp" value="${esc(v.temp)}" class="${inputCls}"></div>
             </div>
-            <input type="text" id="ev-note" value="${v.note || ''}" placeholder="Catatan" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs">
+            <input type="text" id="ev-note" value="${esc(v.note || '')}" placeholder="Catatan" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs">
             <button type="submit" class="w-full py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Simpan Perubahan</button>
           </form>
         `);
@@ -2510,23 +3203,34 @@
       e.preventDefault();
       const c = getActiveCase();
       const v = c.vitals.find(x => x.id === id);
-      if (v) {
-        const audit = makeAuditMeta();
-        v.time = document.getElementById('ev-time').value;
-        v.sbp = parseNum(document.getElementById('ev-sbp').value);
-        v.dbp = parseNum(document.getElementById('ev-dbp').value);
-        v.hr = parseNum(document.getElementById('ev-hr').value);
-        v.spo2 = parseNum(document.getElementById('ev-spo2').value);
-        v.etco2 = parseNum(document.getElementById('ev-etco2').value) || '';
-        v.temp = parseNum(document.getElementById('ev-temp').value) || '';
-        v.note = document.getElementById('ev-note').value;
-        v.createdBy = audit.createdBy;
-        v.inputAt = audit.inputAt;
-      }
+      if (!v) { closeModal(); return; }
+      const next = {
+        time: document.getElementById('ev-time').value,
+        sbp: parseNum(document.getElementById('ev-sbp').value),
+        dbp: parseNum(document.getElementById('ev-dbp').value),
+        hr: parseNum(document.getElementById('ev-hr').value),
+        spo2: parseNum(document.getElementById('ev-spo2').value),
+        etco2: optNum(document.getElementById('ev-etco2').value),
+        temp: optNum(document.getElementById('ev-temp').value)
+      };
+      const err = validateVital(next);
+      if (err) { showToast(err, 'error'); return; }
+      const audit = makeAuditMeta();
+      v.edits = toArray(v.edits);
+      v.edits.push({
+        by: audit.createdBy, at: audit.inputAt, ts: Date.now(),
+        prev: { time: v.time, sbp: v.sbp, dbp: v.dbp, hr: v.hr, spo2: v.spo2, etco2: v.etco2, temp: v.temp, note: v.note || '' }
+      });
+      Object.assign(v, next);
+      v.note = document.getElementById('ev-note').value.trim();
+      v.editedBy = audit.createdBy;   // createdBy & inputAt asli TIDAK ditimpa
+      v.editedAt = audit.inputAt;
+      v.updatedAt = Date.now();
+      c.vitals.sort(cmpRec);
       saveState();
       closeModal();
       refreshAllViews();
-      showToast('Vital sign diperbarui');
+      showToast('Vital sign diperbarui (revisi tercatat)');
     }
 
     // =========================================================================
@@ -2579,24 +3283,25 @@
       document.getElementById('pr-nurse').textContent = `${activeNurse.name} (${activeNurse.code})`;
       document.getElementById('pr-tech').textContent = c.technique.type;
 
+      const medsEvents = [
+        ...c.drugs.map(d => ({ rec: d, html: `<li><strong>[${esc(d.time)}] Obat:</strong> ${esc(d.name)} ${esc(d.dose)} ${esc(d.unit)} (${esc(d.route)}) <span class="text-[10px] font-mono text-slate-500">— ${esc(d.createdBy || activeNurse.name)} (${esc(d.inputAt || d.time)})</span></li>` })),
+        ...c.events.map(e => ({ rec: e, html: `<li><strong>[${esc(e.time)}] Kejadian:</strong> ${esc(e.desc)} <span class="text-[10px] font-mono text-slate-500">— ${esc(e.createdBy || activeNurse.name)} (${esc(e.inputAt || e.time)})</span></li>` })),
+        ...(c.handovers || []).map(h => ({ rec: h, html: `<li><strong>[${esc(h.time)}] Operan ID:</strong> ${esc(h.from)} → ${esc(h.to)} [${esc(h.toCode || '')}] ${h.note ? '(' + esc(h.note) + ')' : ''} <span class="text-[10px] font-mono text-slate-500">@ ${esc(h.inputAt || h.time)}</span></li>` }))
+      ].sort((a, b) => cmpRec(a.rec, b.rec)).map(x => x.html);
+
       document.getElementById('pr-vitals-tbody').innerHTML = c.vitals.map(v => `
         <tr>
-          <td class="p-1.5 border-r border-slate-300 font-mono font-bold">${v.time}</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${v.sbp}/${v.dbp}</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${calcMAP(v.sbp, v.dbp)}</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${v.hr}</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${v.spo2}%</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${v.etco2 || '-'}</td>
-          <td class="p-1.5 border-r border-slate-300 font-mono">${v.temp || '-'}</td>
-          <td class="p-1.5">${v.note ? v.note + ' • ' : ''}<span class="text-[10px] font-mono text-slate-500">[${v.createdBy || activeNurse.name} @ ${v.inputAt || v.time}]</span></td>
+          <td class="p-1.5 border-r border-slate-300 font-mono font-bold">${esc(v.time)}</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(v.sbp)}/${esc(v.dbp)}</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(calcMAP(v.sbp, v.dbp))}</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(v.hr)}</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(v.spo2)}%</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(v.etco2 === '' || v.etco2 == null ? '-' : v.etco2)}</td>
+          <td class="p-1.5 border-r border-slate-300 font-mono">${esc(v.temp === '' || v.temp == null ? '-' : v.temp)}</td>
+          <td class="p-1.5">${v.note ? esc(v.note) + ' • ' : ''}<span class="text-[10px] font-mono text-slate-500">[${esc(v.createdBy || activeNurse.name)} @ ${esc(v.inputAt || v.time)}]${v.editedBy ? ' • rev. ' + esc(v.editedBy) + ' @ ' + esc(v.editedAt || '') : ''}</span></td>
         </tr>
       `).join('');
 
-      const medsEvents = [
-        ...c.drugs.map(d => `<li><strong>[${d.time}] Obat:</strong> ${d.name} ${d.dose} ${d.unit} (${d.route}) <span class="text-[10px] font-mono text-slate-500">— ${d.createdBy || activeNurse.name} (${d.inputAt || d.time})</span></li>`),
-        ...c.events.map(e => `<li><strong>[${e.time}] Kejadian:</strong> ${e.desc} <span class="text-[10px] font-mono text-slate-500">— ${e.createdBy || activeNurse.name} (${e.inputAt || e.time})</span></li>`),
-        ...(c.handovers || []).map(h => `<li><strong>[${h.time}] Operan ID:</strong> ${h.from} → ${h.to} [${h.toCode || ''}] ${h.note ? '(' + h.note + ')' : ''} <span class="text-[10px] font-mono text-slate-500">@ ${h.inputAt || h.time}</span></li>`)
-      ];
       document.getElementById('pr-meds-events-list').innerHTML = medsEvents.length ? medsEvents.join('') : '<li>Tidak ada catatan medikasi/kejadian.</li>';
 
       const latestPacu = c.pacuHistory[0];
@@ -2604,7 +3309,7 @@
         <div><strong>Input Cairan:</strong> ${fb.inVol} mL</div>
         <div><strong>Perdarahan (EBL):</strong> ${fb.ebl} mL | <strong>Urine:</strong> ${fb.urine} mL</div>
         <div><strong>Net Fluid Balance:</strong> ${fb.net >= 0 ? '+' : ''}${fb.net} mL</div>
-        <div class="pt-1 border-t border-slate-200 mt-1"><strong>Skor PACU Terakhir:</strong> ${latestPacu ? `${latestPacu.scaleName} = ${latestPacu.score} (${latestPacu.time}, oleh ${latestPacu.createdBy || activeNurse.name})` : 'Belum dinilai'}</div>
+        <div class="pt-1 border-t border-slate-200 mt-1"><strong>Skor PACU Terakhir:</strong> ${latestPacu ? `${esc(latestPacu.scaleName)} = ${esc(latestPacu.score)} (${esc(latestPacu.time)}, oleh ${esc(latestPacu.createdBy || activeNurse.name)})` : 'Belum dinilai'}</div>
       `;
 
       document.getElementById('pr-sig-span').textContent = p.span;
@@ -2614,8 +3319,8 @@
         : '';
 
       const sigRender = document.getElementById('pr-sig-render');
-      if (c.signatureDataUrl) {
-        sigRender.innerHTML = `<img src="${c.signatureDataUrl}" alt="TTD Digital" class="h-12 object-contain" />`;
+      if (c.signatureDataUrl && /^data:image\/(png|svg\+xml)/.test(c.signatureDataUrl)) {
+        sigRender.innerHTML = `<img src="${esc(c.signatureDataUrl)}" alt="TTD Digital" class="h-12 object-contain" />`;
       } else {
         sigRender.innerHTML = `<span class="text-[11px] italic text-slate-400">Belum ditandatangani</span>`;
       }
@@ -2625,7 +3330,8 @@
       const c = getActiveCase();
       const audit = makeAuditMeta();
       c.events.push({
-        id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('e'),
+        ts: Date.now(),
         time: nowHHMM(),
         desc: 'Cetak / Ekspor Lembar Observasi Anestesi',
         createdBy: audit.createdBy,
@@ -2677,16 +3383,59 @@
 
     function applyCanvasSignature() {
       const canvas = document.getElementById('sig-canvas');
+      const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let drawn = false;
+      for (let i = 3; i < px.length; i += 4) { if (px[i] !== 0) { drawn = true; break; } }
+      if (!drawn) {
+        showToast('Goreskan tanda tangan pada kanvas terlebih dahulu', 'error');
+        return;
+      }
+      openSignConfirmModal('canvas');
+    }
+
+    function generateBarcodeIdSignature() {
+      openSignConfirmModal('barcode');
+    }
+
+    // Pengesahan butuh konfirmasi Kode ID perawat bertugas (pengaman dari salah tekan / orang lain).
+    // Catatan: ini kontrol di sisi aplikasi, bukan tanda tangan elektronik tersertifikasi.
+    function openSignConfirmModal(kind) {
+      const nurse = getActiveNurseInfo();
+      openModal('Konfirmasi Pengesahan Digital', `
+        <form onsubmit="confirmSignature(event, '${kind === 'canvas' ? 'canvas' : 'barcode'}')" class="space-y-3">
+          <div class="text-xs">Pengesahan atas nama <strong>${esc(nurse.name)}</strong>. Ketik Kode ID perawat bertugas untuk melanjutkan.</div>
+          <input type="password" id="sign-confirm-code" autocomplete="off" required autofocus placeholder="Kode ID perawat" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-300 dark:border-slate-700 text-xs font-mono uppercase">
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Sahkan</button>
+        </form>
+      `);
+    }
+
+    function confirmSignature(e, kind) {
+      e.preventDefault();
+      const nurse = getActiveNurseInfo();
+      const code = document.getElementById('sign-confirm-code').value.trim().toUpperCase();
+      if (code !== String(nurse.code).toUpperCase()) {
+        showToast('Kode ID tidak sesuai dengan perawat bertugas', 'error');
+        return;
+      }
+      closeModal();
+      if (kind === 'canvas') commitCanvasSignature();
+      else commitBarcodeSignature();
+    }
+
+    function commitCanvasSignature() {
+      const canvas = document.getElementById('sig-canvas');
       const c = getActiveCase();
       const audit = makeAuditMeta();
       c.signatureDataUrl = canvas.toDataURL('image/png');
       c.signatureMeta = audit;
+      touchMeta(c);
       saveState();
       renderLaporanTab();
       showToast(`TTD kanvas disahkan oleh ${audit.createdBy}`);
     }
 
-    function generateBarcodeIdSignature() {
+    function commitBarcodeSignature() {
       const c = getActiveCase();
       const activeNurse = getActiveNurseInfo();
       const audit = makeAuditMeta();
@@ -2698,38 +3447,52 @@
             <rect x="28" y="8" width="2" height="30"/><rect x="33" y="8" width="3.5" height="30"/><rect x="40" y="8" width="1.5" height="30"/>
             <rect x="45" y="8" width="4" height="30"/><rect x="52" y="8" width="2" height="30"/><rect x="57" y="8" width="3" height="30"/>
           </g>
-          <text x="68" y="19" font-family="sans-serif" font-size="8.5" font-weight="bold" fill="#0f766e">BARCODE ID TTD VERIFIED</text>
-          <text x="68" y="31" font-family="monospace" font-size="8.5" font-weight="bold" fill="#0f172a">${activeNurse.code} • ${activeNurse.name}</text>
-          <text x="68" y="43" font-family="monospace" font-size="8" fill="#475569">RM:${c.patient.rm} • ${audit.inputAt}</text>
+          <text x="68" y="19" font-family="sans-serif" font-size="8.5" font-weight="bold" fill="#0f766e">TTD DIGITAL - ID TERCATAT</text>
+          <text x="68" y="31" font-family="monospace" font-size="8.5" font-weight="bold" fill="#0f172a">${esc(activeNurse.code)} • ${esc(activeNurse.name)}</text>
+          <text x="68" y="43" font-family="monospace" font-size="8" fill="#475569">RM:${esc(c.patient.rm)} • ${esc(audit.inputAt)}</text>
         </svg>
       `;
       c.signatureDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       c.signatureMeta = audit;
+      touchMeta(c);
       saveState();
       renderLaporanTab();
-      showToast(`Barcode ID TTD (${activeNurse.code}) disematkan`);
+      showToast(`TTD digital (${activeNurse.code}) disematkan`);
+    }
+
+    function csvCell(v) {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // cegah injeksi formula di Excel
+      return `"${s.replace(/"/g, '""')}"`;
     }
 
     function exportCaseCSV() {
       const c = getActiveCase();
       const activeNurse = getActiveNurseInfo();
+      const val = x => (x === '' || x == null ? '-' : x);
       const rows = [
         ['Jam Klinis', 'Waktu Input Aktual (inputAt)', 'Pencatat (createdBy)', 'Kategori', 'Parameter / Deskripsi', 'Detail / Nilai'],
-        ...c.vitals.map(v => [v.time, v.inputAt || v.time, v.createdBy || activeNurse.name, 'Vital Sign', `TD ${v.sbp}/${v.dbp} | MAP ${calcMAP(v.sbp, v.dbp)} | HR ${v.hr} | SpO2 ${v.spo2}%`, v.note || '']),
+        ...c.vitals.map(v => [v.time, v.inputAt || v.time, v.createdBy || activeNurse.name, 'Vital Sign',
+          `TD ${v.sbp}/${v.dbp} | MAP ${calcMAP(v.sbp, v.dbp)} | HR ${v.hr} | SpO2 ${v.spo2}% | EtCO2 ${val(v.etco2)} | Suhu ${val(v.temp)}`, v.note || '']),
+        ...c.vitals.flatMap(v => toArray(v.edits).map(ed => [v.time, ed.at, ed.by, 'Revisi Vital Sign',
+          `Nilai sebelum revisi: TD ${ed.prev?.sbp}/${ed.prev?.dbp} | HR ${ed.prev?.hr} | SpO2 ${ed.prev?.spo2}% | jam ${ed.prev?.time}`, `id ${v.id}`])),
         ...c.drugs.map(d => [d.time, d.inputAt || d.time, d.createdBy || activeNurse.name, 'Obat', `${d.name} ${d.dose} ${d.unit}`, d.route]),
         ...c.fluids.map(f => [f.time, f.inputAt || f.time, f.createdBy || activeNurse.name, `Cairan (${f.dir})`, f.name, `${f.vol} mL`]),
         ...c.events.map(e => [e.time, e.inputAt || e.time, e.createdBy || activeNurse.name, 'Kejadian', e.desc, '']),
         ...(c.pacuHistory || []).map(p => [p.time, p.inputAt || p.time, p.createdBy || activeNurse.name, 'Skor PACU', `${p.scaleName}: ${p.score}`, p.ready ? 'Layak Pindah' : 'Observasi']),
-        ...(c.handovers || []).map(h => [h.time, h.inputAt || h.time, h.createdBy || h.to, 'Operan ID', `${h.from} -> ${h.to} [${h.toCode || ''}]`, h.note || ''])
+        ...(c.handovers || []).map(h => [h.time, h.inputAt || h.time, h.createdBy || h.to, 'Operan ID', `${h.from} -> ${h.to} [${h.toCode || ''}]`, h.note || '']),
+        ...Object.entries(c.tombstones || {}).map(([id, t]) => [t.item?.time || '', t.at || '', t.by || '', `DIHAPUS (${t.type})`,
+          t.item ? JSON.stringify(t.item) : id, `dihapus oleh ${t.by || '-'}`])
       ];
-      const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csvContent = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
+      const safe = s => String(s || '').replace(/[^\w\-]+/g, '_');
       a.href = url;
-      a.download = `INTRA-OBS_${c.patient.rm}_${c.patient.name.replace(/\s+/g, '_')}.csv`;
+      a.download = `INTRA-OBS_${safe(c.patient.rm)}_${safe(c.patient.name)}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('File CSV & Jejak Audit diunduh');
     }
 
@@ -2738,10 +3501,10 @@
       document.getElementById('master-cases-list').innerHTML = state.cases.map(cs => `
         <div class="p-2.5 rounded-xl border ${cs.id === state.activeCaseId ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/40' : 'border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <div class="font-bold truncate">${cs.patient.name}</div>
-            <div class="text-[11px] text-slate-500 tabular-nums">RM: ${cs.patient.rm} • ${cs.patient.asa}</div>
+            <div class="font-bold truncate">${esc(cs.patient.name)}</div>
+            <div class="text-[11px] text-slate-500 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.asa)}</div>
           </div>
-          <button onclick="selectActiveCase('${cs.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold shrink-0">
+          <button onclick="selectActiveCase('${esc(cs.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold shrink-0">
             ${cs.id === state.activeCaseId ? 'Aktif' : 'Pilih'}
           </button>
         </div>
@@ -2752,11 +3515,11 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.role === 'span' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300' : 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'}">${st.role === 'span' ? 'Sp.An' : 'Perawat'}</span>
-              <span class="font-mono text-[11px] font-extrabold text-amber-700 dark:text-amber-300">${st.code}</span>
+              <span class="font-mono text-[11px] font-extrabold text-amber-700 dark:text-amber-300">${esc(st.code)}</span>
             </div>
-            <div class="font-medium truncate mt-0.5">${st.name}</div>
+            <div class="font-medium truncate mt-0.5">${esc(st.name)}</div>
           </div>
-          <button onclick="removeMasterStaff('${st.id}')" class="text-rose-500 font-bold px-1.5 shrink-0">✕</button>
+          <button onclick="removeMasterStaff('${esc(st.id)}')" class="text-rose-500 font-bold px-1.5 shrink-0">✕</button>
         </div>
       `).join('');
     }
@@ -2781,6 +3544,7 @@
     }
 
     function removeMasterStaff(id) {
+      if (!confirm('Hapus staf ini dari master data?')) return;
       state.masterStaff = state.masterStaff.filter(s => s.id !== id);
       saveState(false);
       renderMasterDataLists();
@@ -2800,9 +3564,12 @@
       const audit = { createdBy: defaultNurse.name, inputAt: nowHHMMSS() };
       state.cases.unshift({
         id,
-        date: '06 Des 2026',
+        date: todayLabel(),
         timerSeconds: 0,
         timerRunning: true,
+        timerStartedAt: Date.now(),
+        tombstones: {},
+        metaUpdatedAt: Date.now(),
         patient: {
           name: 'Pasien Baru OK',
           rm: String(Math.floor(100000 + Math.random() * 900000)),
@@ -2818,10 +3585,10 @@
         },
         signIn: { identitas: true, puasa: true, mesinObat: true, suctionAirway: true },
         technique: { type: 'GA - ETT (General Anesthesia)', airway: '', vent: '', line: '', pos: '' },
-        vitals: [{ id: 'v-' + Date.now(), time: nowHHMM(), sbp: 120, dbp: 80, hr: 78, spo2: 99, etco2: 35, temp: 36.5, note: 'Baseline', ...audit }],
+        vitals: [{ id: 'v-' + Date.now(), ts: Date.now(), time: nowHHMM(), sbp: 120, dbp: 80, hr: 78, spo2: 99, etco2: 35, temp: 36.5, note: 'Baseline', ...audit }],
         drugs: [],
         fluids: [],
-        events: [{ id: 'e-' + Date.now(), time: nowHHMM(), desc: 'Pasien masuk kamar operasi', ...audit }],
+        events: [{ id: 'e-' + Date.now(), ts: Date.now(), time: nowHHMM(), desc: 'Pasien masuk kamar operasi', ...audit }],
         handovers: [],
         sbar: { s: '', b: '', a: '', r: '' },
         pacuHistory: [],
@@ -2838,8 +3605,9 @@
     }
 
     function resetDemoData() {
+      if (!confirm('Reset semua data lokal ke data demo?\n\nSeluruh kasus di perangkat ini akan diganti. Ekspor CSV dulu bila perlu.')) return;
       localStorage.removeItem(STORAGE_KEY);
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state = normalizeState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
       saveState(false);
       refreshAllViews();
       showToast('Data dikembalikan ke demo awal');
@@ -2851,12 +3619,12 @@
     function openDrawer() {
       const list = document.getElementById('drawer-cases-list');
       list.innerHTML = state.cases.map(cs => `
-        <button onclick="selectActiveCase('${cs.id}'); closeDrawer()" class="w-full p-2.5 rounded-xl border text-left transition ${cs.id === state.activeCaseId ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-ok-elevated'}">
+        <button onclick="selectActiveCase('${esc(cs.id)}'); closeDrawer()" class="w-full p-2.5 rounded-xl border text-left transition ${cs.id === state.activeCaseId ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-ok-elevated'}">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">${cs.patient.name}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">${cs.patient.asa}</span>
+            <span class="text-xs font-extrabold">${esc(cs.patient.name)}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">${esc(cs.patient.asa)}</span>
           </div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RM: ${cs.patient.rm} • ${cs.patient.procedure}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)}</div>
         </button>
       `).join('');
       document.getElementById('nav-drawer-overlay').classList.remove('hidden');
@@ -2968,7 +3736,7 @@
 
     function handleSheetVital(e) {
       e.preventDefault();
-      addVitalRecord(
+      const ok = addVitalRecord(
         document.getElementById('sv-time').value,
         document.getElementById('sv-sbp').value,
         document.getElementById('sv-dbp').value,
@@ -2978,39 +3746,39 @@
         document.getElementById('sv-temp').value,
         document.getElementById('sv-note').value
       );
-      closeQuickSheet();
+      if (ok) closeQuickSheet();
     }
 
     function handleSheetDrug(e) {
       e.preventDefault();
-      addDrugRecord(
+      const ok = addDrugRecord(
         document.getElementById('sd-time').value,
         document.getElementById('sd-name').value,
         document.getElementById('sd-dose').value,
         document.getElementById('sd-unit').value,
         document.getElementById('sd-route').value
       );
-      closeQuickSheet();
+      if (ok) closeQuickSheet();
     }
 
     function handleSheetFluid(e) {
       e.preventDefault();
-      addFluidRecord(
+      const ok = addFluidRecord(
         document.getElementById('sf-time').value,
         document.getElementById('sf-dir').value,
         document.getElementById('sf-name').value,
         document.getElementById('sf-vol').value
       );
-      closeQuickSheet();
+      if (ok) closeQuickSheet();
     }
 
     function handleSheetEvent(e) {
       e.preventDefault();
-      addEventRecord(
+      const ok = addEventRecord(
         document.getElementById('se-time').value,
         document.getElementById('se-desc').value
       );
-      closeQuickSheet();
+      if (ok) closeQuickSheet();
     }
 
     // Generic Modals & Camera BarcodeDetector Helper
@@ -3123,10 +3891,10 @@
       openModal('Pilih Pasien / Kasus Aktif', `
         <div class="space-y-2">
           ${state.cases.map(cs => `
-            <button onclick="selectActiveCase('${cs.id}'); closeModal()" class="w-full p-3 rounded-xl border text-left flex items-center justify-between ${cs.id === state.activeCaseId ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60' : 'border-slate-200 dark:border-slate-700'}">
+            <button onclick="selectActiveCase('${esc(cs.id)}'); closeModal()" class="w-full p-3 rounded-xl border text-left flex items-center justify-between ${cs.id === state.activeCaseId ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60' : 'border-slate-200 dark:border-slate-700'}">
               <div>
-                <div class="text-xs font-extrabold">${cs.patient.name} (${cs.patient.asa})</div>
-                <div class="text-[11px] text-slate-500 tabular-nums">RM: ${cs.patient.rm} • ${cs.patient.procedure}</div>
+                <div class="text-xs font-extrabold">${esc(cs.patient.name)} (${esc(cs.patient.asa)})</div>
+                <div class="text-[11px] text-slate-500 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)}</div>
               </div>
               <span class="text-xs font-bold text-teal-600">${cs.id === state.activeCaseId ? 'Aktif' : 'Buka →'}</span>
             </button>
@@ -3149,9 +3917,9 @@
           <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
             <div>
               <span class="text-[10px] uppercase font-bold text-slate-400 block">Pemegang Perangkat Saat Ini</span>
-              <strong>${activeNurse.name}</strong>
+              <strong>${esc(activeNurse.name)}</strong>
             </div>
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800">${activeNurse.code}</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800">${esc(activeNurse.code)}</span>
           </div>
 
           <!-- Kamera / Barcode Scanner / Input Manual Kode ID -->
@@ -3170,8 +3938,8 @@
             </div>
             <div class="flex flex-wrap gap-1 mt-1.5">
               ${nurses.map(n => `
-                <button type="button" onclick="document.getElementById('ho-scan-code').value='${n.code}'; resolveNurseByBarcode('${n.code}', false)" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-bold hover:bg-amber-100 dark:hover:bg-amber-950">
-                  ${n.code} (${n.name.split(',')[0]})
+                <button type="button" data-code="${esc(n.code)}" onclick="pickHandoverCode(this.dataset.code)" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-bold hover:bg-amber-100 dark:hover:bg-amber-950">
+                  ${esc(n.code)} (${esc(n.name.split(',')[0])})
                 </button>
               `).join('')}
             </div>
@@ -3192,6 +3960,11 @@
           </button>
         </form>
       `);
+    }
+
+    function pickHandoverCode(code) {
+      document.getElementById('ho-scan-code').value = code;
+      resolveNurseByBarcode(code, false);
     }
 
     function resolveNurseByBarcode(rawCode, autoConfirm = false) {
@@ -3231,7 +4004,8 @@
 
       c.handovers = c.handovers || [];
       c.handovers.push({
-        id: 'ho-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: makeId('ho'),
+        ts: Date.now(),
         time: nowHHMM(),
         from: prevNurse.name,
         fromCode: prevNurse.code,
@@ -3245,6 +4019,7 @@
       // Switch active responsible nurse for all subsequent audit entries
       c.patient.nurse = targetNurse.name;
       c.patient.nurseCode = targetNurse.code;
+      touchMeta(c);
 
       saveState();
       closeModal();
@@ -3269,6 +4044,27 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme();
+      updateLockStatusUI();
+      if (lockCfg.enabled && lockCfg.pinHash) lockAppNow(); // wajib buka PIN tiap kali aplikasi dibuka/di-reload
+
+      // Kunci otomatis setelah idle (reset tiap ada interaksi), dan saat ditinggal cukup lama di background
+      ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, () => { if (!appLocked) resetIdleLockTimer(); }, { passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          hiddenSinceTs = Date.now();
+        } else {
+          const thresholdMs = Math.max(1, Number(lockCfg.idleMinutes) || 5) * 60000;
+          if (lockCfg.enabled && lockCfg.pinHash && hiddenSinceTs && (Date.now() - hiddenSinceTs) >= thresholdMs) {
+            lockAppNow();
+          }
+          hiddenSinceTs = null;
+          if (!appLocked) resetIdleLockTimer();
+        }
+      });
+      resetIdleLockTimer();
+
       const remEl = document.getElementById('set-reminder-5m');
       if (remEl) remEl.checked = state.reminder5m !== false;
 
@@ -3282,6 +4078,20 @@
       switchMainTab(state.activeTab || 'intraop');
       refreshAllViews();
       initSignatureCanvas();
+      document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+      // Offline-first: cache aplikasi + CDN lewat service worker (hanya di https / localhost)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Tarik perubahan perangkat lain secara berkala
+      setInterval(() => {
+        if (fbConfig.enabled && fbConfig.databaseURL && navigator.onLine && !document.hidden) {
+          syncActiveCaseToFirebase(false, { refresh: true });
+        }
+      }, 15000);
+      if (fbConfig.enabled && fbConfig.databaseURL) syncActiveCaseToFirebase(false, { refresh: true });
     });
   </script>
 </body>
