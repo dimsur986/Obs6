@@ -1,6 +1,6 @@
 // Service worker INTRA-OBS & PACU — cache aplikasi + CDN agar bisa dibuka offline
 // (butuh sekali dibuka saat online agar Tailwind & font tersimpan). Naikkan CACHE saat deploy versi baru.
-const CACHE = 'intra-obs-v2';
+const CACHE = 'intra-obs-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 const BYPASS = ['firebaseio.com', 'firebasedatabase.app', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com'];
 

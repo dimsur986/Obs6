@@ -116,7 +116,7 @@
 <body class="bg-slate-50 text-slate-900 dark:bg-ok-bg dark:text-slate-100 transition-colors duration-150 select-none md:select-auto">
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+  <div id="toast-container" class="fixed top-[max(1rem,env(safe-area-inset-top,0px))] right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
   <!-- ===================================================================== -->
   <!-- APP LOCK OVERLAY (PIN) — mencegah data pasien terlihat saat ditinggal  -->
@@ -272,10 +272,10 @@
     <div id="main-scroll-area" class="flex-1 flex flex-col min-w-0 pb-36 md:pb-10">
 
       <!-- TOP HEADER (MOBILE & DESKTOP PATIENT BANNER) -->
-      <header id="mobile-header" class="bg-white dark:bg-ok-surface border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 py-2.5 flex items-center justify-between gap-2 z-30">
+      <header id="mobile-header" class="bg-white dark:bg-ok-surface border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top,0px))] flex items-center justify-between gap-2 z-30">
         <div class="flex items-center gap-2.5 min-w-0">
           <!-- Mobile Slide-Over Drawer Button -->
-          <button onclick="openDrawer()" aria-label="Menu & Ganti Pasien" class="md:hidden p-2 -ml-1 rounded-xl bg-slate-100 dark:bg-ok-elevated text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          <button onclick="openDrawer()" aria-label="Menu & Ganti Pasien" class="md:hidden min-w-11 min-h-11 flex items-center justify-center -ml-1 rounded-xl bg-slate-100 dark:bg-ok-elevated text-slate-700 dark:text-slate-200 active:scale-95 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
           </button>
           <div class="min-w-0">
@@ -311,7 +311,7 @@
           </div>
 
           <!-- Mobile Mode OK Toggle -->
-          <button onclick="toggleDarkMode()" aria-label="Mode OK" class="md:hidden p-2 rounded-xl bg-slate-100 dark:bg-ok-elevated text-slate-700 dark:text-amber-300 active:scale-95 transition">
+          <button onclick="toggleDarkMode()" aria-label="Mode OK" class="md:hidden min-w-11 min-h-11 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-ok-elevated text-slate-700 dark:text-amber-300 active:scale-95 transition">
             <span id="mobile-theme-icon" class="text-sm leading-none">🌙</span>
           </button>
         </div>
@@ -320,7 +320,7 @@
       <!-- ================================================================= -->
       <!-- STICKY PATIENT & LAST-VITAL BAR (ALWAYS VISIBLE WHEN SCROLLING)   -->
       <!-- ================================================================= -->
-      <div id="sticky-context-bar" class="sticky top-0 z-20 bg-white/95 dark:bg-ok-surface/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 py-2 shadow-sm">
+      <div id="sticky-context-bar" class="sticky top-0 z-20 bg-white/95 dark:bg-ok-surface/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 pb-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shadow-sm">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <!-- Compact Vital Strip (Tabular Nums) -->
           <div class="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar w-full md:w-auto justify-between md:justify-start">
@@ -352,16 +352,19 @@
           </div>
 
           <!-- Last Update, 5-Min Alert & Fluid Balance Pill -->
-          <div class="hidden sm:flex items-center gap-2.5 text-xs tabular-nums">
-            <span id="bar-5m-alert" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/50 font-bold text-[11px] animate-pulse">
+          <!-- Badge peringatan & indikator sync SELALU tampil (termasuk di HP);
+               label teks sekunder (jam update, net cairan) baru muncul mulai layar sm+
+               agar tidak padat di layar kecil tapi tidak ada info penting yang hilang. -->
+          <div class="flex items-center gap-2 sm:gap-2.5 text-xs tabular-nums shrink-0">
+            <span id="bar-5m-alert" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/50 font-bold text-[11px] animate-pulse whitespace-nowrap">
               ⏱ > 5 mnt
             </span>
-            <button onclick="openFirebaseConfigModal()" id="bar-sync-pill" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-              <span id="bar-sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span id="bar-sync-text">Lokal</span>
+            <button onclick="openFirebaseConfigModal()" id="bar-sync-pill" class="min-h-9 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <span id="bar-sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+              <span id="bar-sync-text" class="hidden sm:inline">Lokal</span>
             </button>
-            <span class="text-slate-500 dark:text-slate-400">Update: <strong id="bar-last-time" class="font-mono text-slate-700 dark:text-slate-200">--:--</strong></span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono font-semibold text-slate-700 dark:text-slate-300">
+            <span class="hidden sm:inline text-slate-500 dark:text-slate-400">Update: <strong id="bar-last-time" class="font-mono text-slate-700 dark:text-slate-200">--:--</strong></span>
+            <span class="hidden sm:inline px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono font-semibold text-slate-700 dark:text-slate-300">
               Net: <span id="bar-net-fluid" class="text-teal-600 dark:text-teal-400">+0 mL</span>
             </span>
           </div>
@@ -1106,18 +1109,18 @@
   <!-- ===================================================================== -->
   <!-- MOBILE FLOATING QUICK-ACTION BAR + BOTTOM NAVIGATION (< 768px)        -->
   <!-- ===================================================================== -->
-  <div id="mobile-quick-bar" class="md:hidden fixed bottom-[58px] inset-x-0 z-30 px-2.5 py-1.5 pointer-events-none">
+  <div id="mobile-quick-bar" class="md:hidden fixed bottom-[calc(58px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 px-2.5 py-1.5 pointer-events-none">
     <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5 pointer-events-auto bg-white/95 dark:bg-ok-elevated/95 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-lg">
-      <button onclick="openQuickSheet('vital')" class="py-2 rounded-xl bg-teal-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+      <button onclick="openQuickSheet('vital')" class="min-h-11 flex items-center justify-center rounded-xl bg-teal-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
         + Vital
       </button>
-      <button onclick="openQuickSheet('obat')" class="py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+      <button onclick="openQuickSheet('obat')" class="min-h-11 flex items-center justify-center rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
         + Obat
       </button>
-      <button onclick="openQuickSheet('cairan')" class="py-2 rounded-xl bg-sky-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+      <button onclick="openQuickSheet('cairan')" class="min-h-11 flex items-center justify-center rounded-xl bg-sky-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
         + Cairan
       </button>
-      <button onclick="openQuickSheet('kejadian')" class="py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+      <button onclick="openQuickSheet('kejadian')" class="min-h-11 flex items-center justify-center rounded-xl bg-amber-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
         + Kejadian
       </button>
     </div>
