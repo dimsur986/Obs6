@@ -1387,11 +1387,14 @@
     const STORAGE_KEY = 'intra_obs_pacu_workspace_v3';
     const FB_CONFIG_KEY = 'intra_obs_firebase_cfg_v1';
 
+    // Konfigurasi proyek Firebase "intra-obs". Aplikasi memakai REST API (bukan SDK), jadi hanya
+    // apiKey, databaseURL, dan projectId yang dibutuhkan. Web API Key memang publik; keamanan data
+    // ada di Firebase Rules (auth != null) dan akun yang dibuat admin.
     const DEFAULT_FIREBASE_CFG = {
-      enabled: false,
-      databaseURL: '',
-      apiKey: '',
-      projectId: '',
+      enabled: true,
+      databaseURL: 'https://intra-obs-default-rtdb.asia-southeast1.firebasedatabase.app',
+      apiKey: 'AIzaSyAStFeTncZX19RiCxm8HTnMeZhrz84s9eI',
+      projectId: 'intra-obs',
       unitCode: 'OK-01'
     };
 
@@ -1671,7 +1674,10 @@
     function loadFirebaseConfig() {
       try {
         const raw = localStorage.getItem(FB_CONFIG_KEY);
-        return raw ? { ...DEFAULT_FIREBASE_CFG, ...JSON.parse(raw) } : { ...DEFAULT_FIREBASE_CFG };
+        const merged = raw ? { ...DEFAULT_FIREBASE_CFG, ...JSON.parse(raw) } : { ...DEFAULT_FIREBASE_CFG };
+        // Nilai kosong hasil simpanan lama tidak boleh menimpa bawaan proyek
+        ['databaseURL', 'apiKey', 'projectId'].forEach(k => { if (!merged[k]) merged[k] = DEFAULT_FIREBASE_CFG[k]; });
+        return merged;
       } catch (e) {
         return { ...DEFAULT_FIREBASE_CFG };
       }
