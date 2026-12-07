@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <title>INTRA-OBS & PACU — Clinical Anesthesia Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -746,7 +747,7 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Perawat Anestesi Aktif (Jejak Audit)</label>
                 <div class="flex gap-1.5">
-                  <select id="inp-pt-nurse" onchange="syncPatientForm()" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-medium"></select>
+                  <input type="text" id="inp-pt-nurse" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-ok-elevated/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-not-allowed">
                   <button type="button" onclick="openHandoverModal()" title="Scan Barcode ID Perawat" class="px-2.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold shrink-0">ID</button>
                 </div>
               </div>
@@ -793,33 +794,8 @@
               </div>
             </div>
 
-            <!-- Detail khusus anestesi umum -->
-            <div id="tech-ga-extra" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-ok-elevated/50 border border-slate-200 dark:border-slate-700">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Laringoskopi (Cormack-Lehane)</label>
-                <select id="inp-tech-cl" onchange="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
-                  <option value="">Belum dinilai</option>
-                  <option value="Grade I">Grade I</option>
-                  <option value="Grade IIa">Grade IIa</option>
-                  <option value="Grade IIb">Grade IIb</option>
-                  <option value="Grade III">Grade III</option>
-                  <option value="Grade IV">Grade IV</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Jumlah Percobaan</label>
-                <select id="inp-tech-attempts" onchange="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
-                  <option value="">-</option>
-                  <option value="1x">1x</option>
-                  <option value="2x">2x</option>
-                  <option value="3x">3x</option>
-                  <option value=">3x">&gt; 3x</option>
-                </select>
-              </div>
-            </div>
-
             <!-- Detail khusus regional / blok -->
-            <div id="tech-reg-extra" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-ok-elevated/50 border border-slate-200 dark:border-slate-700">
+            <div id="tech-reg-extra" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-ok-elevated/50 border border-slate-200 dark:border-slate-700">
               <div>
                 <label id="tech-puncture-label" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Level / Lokasi Tusukan</label>
                 <input type="text" id="inp-tech-puncture" placeholder="L3-L4, posisi duduk" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
@@ -827,6 +803,10 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Jarum / Kateter</label>
                 <input type="text" id="inp-tech-needle" placeholder="Quincke 25G, 1x tusukan" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Obat & Dosis</label>
+                <input type="text" id="inp-tech-regdrug" placeholder="Bupivacaine 0.5% Heavy 12.5 mg + Fentanyl 25 mcg" oninput="syncTechForm()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Level Blok</label>
@@ -1370,6 +1350,12 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                   Cetak Lembar / Simpan PDF (A4)
                 </button>
+                <button type="button" onclick="finalizeAndUpload()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+                  Finalisasi &amp; Unggah ke Drive
+                </button>
+                <button type="button" id="btn-retry-upload" onclick="runPending()" hidden class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
+                  Coba Unggah Ulang (ada file tertunda)
+                </button>
                 <button type="button" onclick="exportCaseCSV()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-ok-elevated hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                   Unduh Rekap & Jejak Audit (.CSV)
@@ -1911,7 +1897,7 @@
       name: 'Nama', rm: 'No. RM', age: 'Umur', weight: 'BB', asa: 'ASA', allergy: 'Alergi', procedure: 'Tindakan',
       span: 'SpAn', surgeon: 'Operator', nurse: 'Perawat', nurseCode: 'Kode perawat',
       type: 'Jenis teknik', airway: 'Jalan napas', vent: 'Ventilasi', line: 'Akses', linesJson: 'Akses', pos: 'Posisi',
-      cl: 'Cormack-Lehane', attempts: 'Percobaan intubasi', punctureSite: 'Lokasi tusukan', needle: 'Jarum', blockLevel: 'Level blok'
+      punctureSite: 'Lokasi tusukan', needle: 'Jarum', regDrug: 'Obat & dosis regional', blockLevel: 'Level blok'
     };
 
     function loadAuditLog() {
@@ -2475,12 +2461,25 @@
       return state.cases.find(c => c.id === state.activeCaseId) || makeEmptyCase();
     }
 
+    function getLoggedInNurseInfo() {
+      if (typeof authSession !== 'undefined' && authSession && typeof getCurrentNurseIdentity === 'function') {
+        const id = getCurrentNurseIdentity();
+        return {
+          name: id.name || 'Perawat Anestesi',
+          code: id.code || 'ANEST-001'
+        };
+      }
+      const fallback = (state.masterStaff || []).find(s => s.role === 'nurse') || { name: 'Perawat Anestesi', code: 'ANEST-001' };
+      return { name: fallback.name, code: fallback.code };
+    }
+
     function getActiveNurseInfo() {
       const c = getActiveCase();
+      const loggedIn = getLoggedInNurseInfo();
       const staff = state.masterStaff.find(s => s.role === 'nurse' && (s.code === c.patient.nurseCode || s.name === c.patient.nurse));
       return {
-        name: staff ? staff.name : (c.patient.nurse || 'Perawat Anestesi'),
-        code: staff ? staff.code : (c.patient.nurseCode || 'ANEST-001')
+        name: staff ? staff.name : (c.patient.nurse || loggedIn.name),
+        code: staff ? staff.code : (c.patient.nurseCode || loggedIn.code)
       };
     }
 
@@ -3080,8 +3079,25 @@
 
     // Dipanggil setelah login baru berhasil atau sesi tersimpan lolos verifikasi.
     // Hanya di sini kunci PIN boleh aktif (saat reload) dan sinkronisasi boleh berjalan.
+    function ensureLoggedInNurseStaff() {
+      if (!authSession || typeof getCurrentNurseIdentity !== 'function') return;
+      const id = getCurrentNurseIdentity();
+      if (!id.staff && id.email) {
+        const nextNum = (state.masterStaff || []).filter(s => s.role === 'nurse').length + 1;
+        const code = 'ANEST-' + String(nextNum).padStart(3, '0');
+        state.masterStaff.push({
+          id: 'st-' + Date.now(),
+          role: 'nurse',
+          code,
+          name: id.name,
+          email: id.email
+        });
+      }
+    }
+
     function onSessionVerified(opts = {}) {
       authVerified = true;
+      ensureLoggedInNurseStaff();
       updateAuthUI();
       updateHomeGreeting();
       if (!opts.fresh && lockCfg.enabled && lockCfg.pinHash) lockAppNow(); // reload: wajib PIN
@@ -3435,9 +3451,16 @@
       const p = c.patient;
 
       const spanSel = document.getElementById('inp-pt-span');
-      const nurseSel = document.getElementById('inp-pt-nurse');
+      const nurseInp = document.getElementById('inp-pt-nurse');
       spanSel.innerHTML = state.masterStaff.filter(s => s.role === 'span').map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
-      nurseSel.innerHTML = state.masterStaff.filter(s => s.role === 'nurse').map(s => `<option value="${esc(s.name)}">${esc(s.name)} [${esc(s.code)}]</option>`).join('');
+
+      const loggedNurse = getLoggedInNurseInfo();
+      if (hasActiveCase() && !(c.handovers && c.handovers.length)) {
+        p.nurse = loggedNurse.name;
+        p.nurseCode = loggedNurse.code;
+      }
+      const displayNurseName = p.nurse || loggedNurse.name;
+      const displayNurseCode = p.nurseCode || loggedNurse.code;
 
       document.getElementById('inp-pt-name').value = p.name;
       document.getElementById('inp-pt-rm').value = p.rm;
@@ -3448,7 +3471,7 @@
       document.getElementById('inp-pt-proc').value = p.procedure;
       spanSel.value = p.span;
       document.getElementById('inp-pt-surgeon').value = p.surgeon;
-      nurseSel.value = p.nurse;
+      nurseInp.value = displayNurseCode ? `${displayNurseName} [${displayNurseCode}]` : displayNurseName;
 
       const checks = [
         { key: 'identitas', label: 'Identitas & Informed Consent' },
@@ -3473,10 +3496,9 @@
       typeSel.value = tType;
       document.getElementById('inp-tech-airway').value = c.technique.airway || '';
       document.getElementById('inp-tech-vent').value = c.technique.vent || '';
-      document.getElementById('inp-tech-cl').value = c.technique.cl || '';
-      document.getElementById('inp-tech-attempts').value = c.technique.attempts || '';
       document.getElementById('inp-tech-puncture').value = c.technique.punctureSite || '';
       document.getElementById('inp-tech-needle').value = c.technique.needle || '';
+      document.getElementById('inp-tech-regdrug').value = c.technique.regDrug || '';
       document.getElementById('inp-tech-block').value = c.technique.blockLevel || '';
       applyTechProfile(tType);
       renderTechLines();
@@ -3495,9 +3517,11 @@
       c.patient.procedure = document.getElementById('inp-pt-proc').value;
       c.patient.span = document.getElementById('inp-pt-span').value;
       c.patient.surgeon = document.getElementById('inp-pt-surgeon').value;
-      c.patient.nurse = document.getElementById('inp-pt-nurse').value;
-      const st = state.masterStaff.find(s => s.role === 'nurse' && s.name === c.patient.nurse);
-      if (st) c.patient.nurseCode = st.code;
+      if (!c.patient.nurse) {
+        const loggedNurse = getLoggedInNurseInfo();
+        c.patient.nurse = loggedNurse.name;
+        c.patient.nurseCode = loggedNurse.code;
+      }
       touchMeta(c);
       saveState();
       refreshContextUI();
@@ -3610,10 +3634,9 @@
       c.technique.type = v('inp-tech-type');
       c.technique.airway = v('inp-tech-airway');
       c.technique.vent = v('inp-tech-vent');
-      c.technique.cl = v('inp-tech-cl');
-      c.technique.attempts = v('inp-tech-attempts');
       c.technique.punctureSite = v('inp-tech-puncture');
       c.technique.needle = v('inp-tech-needle');
+      c.technique.regDrug = v('inp-tech-regdrug');
       c.technique.blockLevel = v('inp-tech-block');
       c.technique.pos = v('inp-tech-pos');
       applyTechProfile(c.technique.type);
@@ -3626,10 +3649,10 @@
       'GA - ETT (General Anesthesia)': { kind: 'ga', airway: 'Alat Jalan Napas & Ukuran', airwayPh: 'ETT Kinking No. 7.5, Cuff 20 cmH2O, Batas 21 cm', vent: 'Mode Ventilasi & Gas', ventPh: 'VCV TV 450 mL, RR 12, PEEP 5, Sevoflurane 2%' },
       'GA - LMA': { kind: 'ga', airway: 'LMA (Jenis & Ukuran)', airwayPh: 'LMA Supreme No. 4, Cuff 60 cmH2O', vent: 'Mode Ventilasi & Gas', ventPh: 'PSV / SIMV, Sevoflurane 2%' },
       'GA - TIVA': { kind: 'ga', airway: 'Jalan Napas (ETT / LMA / Sungkup)', airwayPh: 'ETT No. 7.0 atau LMA No. 4', vent: 'Ventilasi & Agen TIVA', ventPh: 'VCV TV 450 mL RR 12; Propofol TCI Ce 3, Remifentanil' },
-      'Regional - Spinal (SAB)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, tanpa sedasi', puncture: 'Level Tusukan & Posisi' },
-      'Regional - Epidural': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman Ruang Epidural' },
-      'Combined Spinal-Epidural (CSE)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman' },
-      'Blok Saraf Perifer (USG Guided)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 2 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, sedasi ringan', puncture: 'Jenis / Lokasi Blok' },
+      'Regional - Spinal (SAB)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, tanpa sedasi', puncture: 'Level Tusukan & Posisi', regDrugPh: 'Bupivacaine 0.5% Heavy 12.5 mg + Fentanyl 25 mcg' },
+      'Regional - Epidural': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman Ruang Epidural', regDrugPh: 'Ropivacaine 0.75% 15 mL / Bupivacaine 0.5% 12 mL' },
+      'Combined Spinal-Epidural (CSE)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 3 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan', puncture: 'Level Tusukan & Kedalaman', regDrugPh: 'Spinal: Bupivacaine 10 mg; Epidural: Ropivacaine 0.2%' },
+      'Blok Saraf Perifer (USG Guided)': { kind: 'reg', airway: 'Oksigenasi', airwayPh: 'Nasal kanul O₂ 2 lpm', vent: 'Respirasi & Sedasi', ventPh: 'Napas spontan, sedasi ringan', puncture: 'Jenis / Lokasi Blok', regDrugPh: 'Ropivacaine 0.5% 20 mL / Lidocaine 1.5% 15 mL' },
       'MAC / Sedasi Dalam': { kind: 'mac', airway: 'Oksigenasi & Jalan Napas', airwayPh: 'Nasal kanul O₂ 4 lpm, capnografi (+)', vent: 'Agen Sedasi & Level Sedasi', ventPh: 'Propofol titrasi, RASS -3' }
     };
     function applyTechProfile(type) {
@@ -3639,7 +3662,7 @@
       setTxt('tech-airway-label', pr.airway); setPh('inp-tech-airway', pr.airwayPh);
       setTxt('tech-vent-label', pr.vent); setPh('inp-tech-vent', pr.ventPh);
       setTxt('tech-puncture-label', pr.puncture || 'Level / Lokasi Tusukan');
-      document.getElementById('tech-ga-extra').classList.toggle('hidden', pr.kind !== 'ga');
+      if (pr.regDrugPh) setPh('inp-tech-regdrug', pr.regDrugPh);
       document.getElementById('tech-reg-extra').classList.toggle('hidden', pr.kind !== 'reg');
     }
     // Ringkasan teknik untuk laporan
@@ -3649,13 +3672,16 @@
       const parts = [];
       if (pr.kind === 'ga') {
         if (t.airway) parts.push(t.airway);
-        if (t.cl) parts.push('Cormack-Lehane ' + t.cl.replace('Grade ', ''));
-        if (t.attempts) parts.push('percobaan ' + t.attempts);
+        if (t.vent) parts.push(t.vent);
       } else if (pr.kind === 'reg') {
         if (t.punctureSite) parts.push(t.punctureSite);
         if (t.needle) parts.push(t.needle);
+        if (t.regDrug) parts.push('obat ' + t.regDrug);
         if (t.blockLevel) parts.push('blok ' + t.blockLevel);
-      } else if (t.airway) parts.push(t.airway);
+      } else {
+        if (t.airway) parts.push(t.airway);
+        if (t.vent) parts.push(t.vent);
+      }
       return t.type + (parts.length ? ' (' + parts.join('; ') + ')' : '');
     }
 
@@ -4850,6 +4876,239 @@
       }
     }
 
+    // =========================================================================
+    // FINALISASI: PDF 2 halaman -> Google Drive -> tandai final -> hapus dari perangkat
+    // =========================================================================
+    const DRIVE_ENDPOINT = 'GANTI_DENGAN_WEB_APP_URL';
+    const DRIVE_FOLDER_ID = 'GANTI_DENGAN_FOLDER_ID';
+    const DRIVE_TOKEN = 'GANTI_TOKEN_RAHASIA';
+    const PENDING_KEY = 'pendingUploads';
+    const FINAL_KEY = 'intra_obs_finalized_v1';
+
+    // Daftar kasus final di perangkat ini (mencegah kasus muncul lagi dari cloud)
+    let finalizedMap = (function () {
+      try { const o = JSON.parse(localStorage.getItem(FINAL_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+      catch (e) { return {}; }
+    })();
+    function saveFinalized() {
+      try { localStorage.setItem(FINAL_KEY, JSON.stringify(finalizedMap)); } catch (e) {}
+      idbSet('finalized', JSON.stringify(finalizedMap));
+    }
+    async function restoreFinalizedFromIdb() {
+      try {
+        const raw = await idbGet('finalized');
+        if (!raw) return;
+        const o = JSON.parse(raw);
+        if (o && typeof o === 'object') { finalizedMap = { ...o, ...finalizedMap }; saveFinalized(); }
+      } catch (e) {}
+    }
+    function isFinalizedCase(id) { return !!finalizedMap[id]; }
+
+    // ---- antrean upload (IndexedDB, satu kunci berisi array) ----
+    async function getPending() {
+      try { return JSON.parse((await idbGet(PENDING_KEY)) || '[]'); } catch (e) { return []; }
+    }
+    async function setPending(arr) { return idbSet(PENDING_KEY, JSON.stringify(arr)); }
+
+    // ---- penanda final di cloud: units/{unit}/finalized/{caseId} (data kasus TIDAK dihapus) ----
+    function fbBase() {
+      return {
+        base: fbConfig.databaseURL.replace(/\/+$/, ''),
+        unit: encodeURIComponent((fbConfig.unitCode || 'OK-01').trim())
+      };
+    }
+    function fbReady() {
+      return fbConfig.enabled && fbConfig.databaseURL && /^https:\/\//i.test(fbConfig.databaseURL) && authSession && navigator.onLine;
+    }
+    async function markFinalizedInCloud(id) {
+      const { base, unit } = fbBase();
+      const q = await getFirebaseAuthQuery();
+      const r = await fetch(`${base}/units/${unit}/finalized/${encodeURIComponent(id)}.json${q}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ finalized: true, at: Date.now(), driveFileId: (finalizedMap[id] || {}).fileId || '' })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (finalizedMap[id]) { finalizedMap[id].cloud = true; saveFinalized(); }
+    }
+    async function flushFinalizeMarks() {
+      if (!fbReady()) return;
+      for (const id of Object.keys(finalizedMap)) {
+        if (finalizedMap[id].cloud) continue;
+        try { await markFinalizedInCloud(id); } catch (e) {}
+      }
+    }
+    async function fetchCloudFinalizedIds() {
+      try {
+        const keys = await cloudGetJson('finalized', 'shallow=true');
+        return new Set(Object.keys(keys && typeof keys === 'object' ? keys : {}));
+      } catch (e) { return new Set(); }
+    }
+
+    // ---- PDF: halaman 1 = lembar observasi, halaman 2 = lembar timbang terima (SBAR) ----
+    function buildHandoverPage(c) {
+      const p = c.patient || {};
+      const sb = c.sbar || {};
+      const lastPacu = (c.pacuHistory || [])[0];
+      const hos = c.handovers || [];
+      const lastHo = hos[hos.length - 1] || {};
+      const cell = 'border:1px solid #334155;padding:6px 8px;vertical-align:top;';
+      const sbarRow = (k, label, val) => `<tr>
+        <td style="${cell}width:150px;font-weight:800;background:#f1f5f9">${k}<br><span style="font-weight:600;font-size:10px">${label}</span></td>
+        <td style="${cell}white-space:pre-wrap;min-height:48px">${esc(val || '-')}</td></tr>`;
+      const hoRows = hos.map(h => `<tr><td style="${cell}">${esc(h.time)}</td><td style="${cell}">${esc(h.from)}</td>
+        <td style="${cell}">${esc(h.to)} ${esc(h.toCode || '')}</td><td style="${cell}">${esc(h.note || '')}</td></tr>`).join('')
+        || `<tr><td style="${cell}" colspan="4">Belum ada riwayat operan</td></tr>`;
+      return `<div class="pdf-break" style="width:1050px;padding:16px 20px;box-sizing:border-box;font-size:12px;color:#0f172a;background:#fff;font-family:Arial,sans-serif">
+        <div style="border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px">
+          <div style="font-size:10px;font-weight:700;letter-spacing:.1em">REKAM MEDIS ANESTESI &amp; PEMULIHAN</div>
+          <div style="font-size:18px;font-weight:800">LEMBAR TIMBANG TERIMA PASIEN (SBAR)</div>
+          <div style="font-size:11px">Instalasi Bedah Sentral • Unit ${esc((fbConfig.unitCode || 'OK-01'))} • Tanggal ${esc(c.date || todayLabel())}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr>
+          <td style="${cell}"><b>Nama</b><br>${esc(p.name || '-')}</td>
+          <td style="${cell}"><b>No. RM</b><br>${esc(p.rm || '-')}</td>
+          <td style="${cell}"><b>Umur / BB</b><br>${esc(p.age || '-')} / ${esc(p.weight || '-')} kg</td>
+          <td style="${cell}"><b>ASA</b><br>${esc(p.asa || '-')}</td>
+          <td style="${cell}"><b>Alergi</b><br>${esc(p.allergy || '-')}</td>
+          <td style="${cell}"><b>Tindakan</b><br>${esc(p.procedure || '-')}</td></tr></table>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px">
+          ${sbarRow('S', 'Situation', sb.s)}${sbarRow('B', 'Background', sb.b)}
+          ${sbarRow('A', 'Assessment', sb.a)}${sbarRow('R', 'Recommendation', sb.r)}</table>
+        <div style="margin-bottom:8px"><b>Skor pemulihan terakhir:</b> ${lastPacu ? esc(lastPacu.scaleName + ': skor ' + lastPacu.score + (lastPacu.time ? ' (jam ' + lastPacu.time + ')' : '')) : '-'}</div>
+        <div style="font-weight:800;margin-bottom:4px">Riwayat Operan</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:12px">
+          <tr style="background:#f1f5f9"><th style="${cell}width:70px">Jam</th><th style="${cell}">Dari</th><th style="${cell}">Kepada (ID)</th><th style="${cell}">Catatan</th></tr>${hoRows}</table>
+        <table style="width:100%;border-collapse:collapse"><tr>
+          <td style="${cell}width:50%;height:90px"><b>Yang menyerahkan</b><br><br><br>${esc(lastHo.from || '')}</td>
+          <td style="${cell}height:90px"><b>Yang menerima</b><br><br><br>${esc(lastHo.to || '')} ${esc(lastHo.toCode || '')}</td></tr></table>
+      </div>`;
+    }
+
+    async function generateCasePdf(c) {
+      renderLaporanTab(); // pastikan lembar sesuai data terbaru
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1050px;background:#fff';
+      host.innerHTML = '<div style="width:1050px;background:#fff">' + document.getElementById('print-sheet').outerHTML + '</div>' + buildHandoverPage(c);
+      document.body.appendChild(host);
+      try {
+        return await html2pdf().set({
+          margin: 8,
+          image: { type: 'jpeg', quality: 0.92 },
+          html2canvas: { scale: 1.5, useCORS: true, onclone: d => d.documentElement.classList.remove('dark') },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['css'], before: '.pdf-break' }
+        }).from(host).outputPdf('blob');
+      } finally { host.remove(); }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1]);
+        fr.onerror = () => rej(fr.error);
+        fr.readAsDataURL(blob);
+      });
+    }
+
+    async function uploadToDrive(item) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 60000);
+      try {
+        // text/plain menghindari preflight CORS pada Apps Script
+        const r = await fetch(DRIVE_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: DRIVE_TOKEN, folderId: DRIVE_FOLDER_ID, fileName: item.fileName,
+            mimeType: 'application/pdf', data: item.pdfBase64 }),
+          signal: ctrl.signal
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (!j.fileId) throw new Error(j.error || 'Tidak ada fileId');
+        return j.fileId;
+      } finally { clearTimeout(t); }
+    }
+
+    // Hapus kasus dari perangkat (cloud TIDAK dihapus). Jejak audit tidak disentuh.
+    function purgeCase(caseId) {
+      state.cases = state.cases.filter(c => c.id !== caseId);
+      if (state.activeCaseId === caseId) state.activeCaseId = null;
+      saveState(false);   // auditDiff mencatat "Kasus dihapus dari perangkat"
+      flushIdbMirror();
+      refreshAllViews();
+      switchMainTab('intraop');
+    }
+
+    async function processPending(item) {
+      const fileId = await uploadToDrive(item);          // throw bila gagal -> data lokal aman
+      await setPending((await getPending()).filter(p => p.caseId !== item.caseId));
+      finalizedMap[item.caseId] = { at: Date.now(), fileId, cloud: false };
+      saveFinalized();                                   // tandai final SEBELUM purge
+      const cs = state.cases.find(c => c.id === item.caseId) || null;
+      logAudit('laporan', 'ubah', `Laporan final: PDF terunggah ke Drive (${fileId}), kasus dihapus dari perangkat`, cs);
+      purgeCase(item.caseId);
+      markFinalizedInCloud(item.caseId).catch(() => {}); // best effort; diulang oleh flushFinalizeMarks
+      return fileId;
+    }
+
+    let uploadBusy = false;
+    async function runPending() {
+      if (uploadBusy) return;
+      uploadBusy = true;
+      try {
+        if (navigator.onLine) {
+          for (const item of await getPending()) {
+            try { await processPending(item); } catch (e) { console.error(e); }
+          }
+        }
+      } finally { uploadBusy = false; }
+      const left = (await getPending()).length;
+      const b = document.getElementById('btn-retry-upload');
+      if (b) b.hidden = left === 0;
+      return left;
+    }
+
+    async function finalizeAndUpload() {
+      if (!hasActiveCase()) return showToast('Pilih kasus dulu', 'warn');
+      if (DRIVE_ENDPOINT.indexOf('GANTI_') === 0) return showToast('Endpoint Google Drive belum diisi', 'error');
+      const c = getActiveCase();
+      if (!c.signatureDataUrl && !confirm('Lembar belum ditandatangani. Tetap finalisasi?')) return;
+      if (!confirm('Finalisasi kasus ini?\n\nPDF diunggah ke Google Drive, lalu data kasus dihapus dari perangkat setelah upload berhasil.')) return;
+
+      showToast('Membuat PDF...');
+      let blob;
+      try { blob = await generateCasePdf(c); }
+      catch (e) { console.error(e); return showToast('Gagal membuat PDF. Data tidak diubah.', 'error'); }
+
+      const tag = String(c.patient.rm || c.id).replace(/[^\w-]/g, '');
+      const name = `PACU_${tag}_${new Date().toISOString().slice(0, 10)}.pdf`;
+      const a = document.createElement('a');             // unduh lokal cepat
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+
+      // sinkron terakhir ke cloud (salinan cloud tetap ada)
+      try { await syncActiveCaseToFirebase(false); } catch (e) {}
+
+      const q = (await getPending()).filter(p => p.caseId !== c.id);
+      q.push({ caseId: c.id, fileName: name, pdfBase64: await blobToBase64(blob), createdAt: Date.now() });
+      if (!(await setPending(q))) return showToast('Gagal menyimpan antrean. Data lokal tetap aman.', 'error');
+
+      if (!navigator.onLine) {
+        document.getElementById('btn-retry-upload').hidden = false;
+        return showToast('Offline: PDF antre, data lokal TIDAK dihapus', 'warn');
+      }
+      showToast('Mengunggah ke Google Drive...');
+      await runPending();
+      if ((await getPending()).some(p => p.caseId === c.id)) {
+        document.getElementById('btn-retry-upload').hidden = false;
+        showToast('Upload gagal. Data lokal TIDAK dihapus. Tekan "Coba Unggah Ulang".', 'error');
+      } else {
+        showToast('Tersimpan di Drive. Data lokal dibersihkan.');
+      }
+    }
+    window.addEventListener('online', () => { runPending(); flushFinalizeMarks(); });
+
     function handlePrintSheet() {
       const c = getActiveCase();
       const audit = makeAuditMeta();
@@ -5198,7 +5457,8 @@
     function createNewCase(f = {}, opts = {}) {
       if (opts.stopPrev) pauseCaseTimer(getActiveCase());
       const id = 'case-' + Date.now();
-      const defaultNurse = state.masterStaff.find(s => s.role === 'nurse') || { name: 'Ns. Anestesi', code: 'ANEST-001' };
+      ensureLoggedInNurseStaff();
+      const defaultNurse = getLoggedInNurseInfo();
       const audit = { createdBy: defaultNurse.name, inputAt: nowHHMMSS() };
       state.cases.unshift({
         id,
@@ -6064,7 +6324,9 @@
     // Ringkasan kasus unit (maks. 30 terbaru): hanya kunci + data pasien, tanpa mengunduh seluruh rekam vital
     async function fetchCloudSummaries() {
       const keys = await cloudGetJson('cases', 'shallow=true');
-      const ids = Object.keys(keys && typeof keys === 'object' ? keys : {}).filter(isSafeId).sort().reverse().slice(0, 30);
+      const fin = await fetchCloudFinalizedIds();
+      const ids = Object.keys(keys && typeof keys === 'object' ? keys : {}).filter(isSafeId)
+        .filter(id => !fin.has(id) && !isFinalizedCase(id)).sort().reverse().slice(0, 30);
       if (!ids.length) return [];
       const rows = await Promise.all(ids.map(async id => {
         try {
@@ -6079,6 +6341,8 @@
     }
     async function findCloudCase(key) {
       if (/^case-/i.test(key) && isSafeId(key)) {
+        if (isFinalizedCase(key)) return null;
+        if ((await fetchCloudFinalizedIds()).has(key)) return null;
         const remote = await cloudGetJson('cases/' + encodeURIComponent(key));
         if (remote && typeof remote === 'object') return { id: key, remote };
       }
@@ -6432,6 +6696,7 @@
       // Penyimpanan lokal tahan lama: minta storage persisten, pulihkan dari cadangan IndexedDB, simpan saat ditutup
       requestPersistentStorage();
       restoreFromIdb();
+      restoreFinalizedFromIdb().then(() => { runPending(); flushFinalizeMarks(); });
       window.addEventListener('pagehide', () => {
         try { persistState(); persistAuditLog(); } catch (e) {}
         flushIdbMirror();
