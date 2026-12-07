@@ -56,6 +56,12 @@
 
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0.75rem); }
 
+    /* ---------- Halaman awal: umpan balik hasil scan ---------- */
+    @keyframes scanflash { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .65); border-color: #10b981; }
+      100% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } }
+    .scan-flash { animation: scanflash 1.4s ease-out; border-color: #10b981 !important; }
+    @media (prefers-reduced-motion: reduce) { .scan-flash { animation: none; } }
+
     /* ---------- Halaman login ---------- */
     .login-grid {
       background-image:
@@ -235,9 +241,19 @@
       </section>
     </div>
   </div>
+  <!-- Penutup sementara saat sesi tersimpan sedang diverifikasi (data pasien tidak terlihat, PIN belum aktif) -->
+  <div id="auth-pending-cover" class="hidden no-print fixed inset-0 z-[310] bg-ok-bg flex items-center justify-center text-slate-300 text-xs font-semibold" role="status" aria-live="polite">
+    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full border-2 border-teal-400 border-t-transparent animate-spin"></span>Memverifikasi sesi...</div>
+  </div>
   <script>
-    // Sembunyikan layar login lebih awal bila sesi tersimpan (hindari kedipan saat reload)
-    try { var _a = JSON.parse(localStorage.getItem('intra_obs_auth_v1') || 'null'); if (_a && _a.refreshToken) document.getElementById('login-screen').classList.add('hidden'); } catch (e) {}
+    // Sesi tersimpan: sembunyikan layar login (hindari kedipan) tetapi tutup aplikasi sampai sesi terverifikasi
+    try {
+      var _a = JSON.parse(localStorage.getItem('intra_obs_auth_v1') || 'null');
+      if (_a && _a.refreshToken) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('auth-pending-cover').classList.remove('hidden');
+      }
+    } catch (e) {}
   </script>
 
   <!-- ===================================================================== -->
@@ -521,14 +537,120 @@
         <!-- HALAMAN AWAL KOSONG (belum ada pasien aktif)                    -->
         <!-- =============================================================== -->
         <section id="empty-case-state" class="hidden">
-          <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 text-center space-y-4 max-w-xl mx-auto mt-4">
-            <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-300 flex items-center justify-center text-2xl font-extrabold">+</div>
-            <div>
-              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Belum ada pasien aktif</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Buat pasien baru untuk mulai mencatat, atau pilih pasien yang sudah tersimpan di perangkat ini.</p>
+          <div class="max-w-4xl mx-auto mt-1 space-y-3">
+
+            <!-- Banner sapaan -->
+            <div class="rounded-2xl border border-teal-200 dark:border-teal-900 bg-gradient-to-r from-teal-50 to-white dark:from-teal-950/50 dark:to-ok-surface p-3.5 flex items-center gap-3">
+              <div class="w-10 h-10 shrink-0 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm font-extrabold">IO</div>
+              <div class="min-w-0">
+                <div id="home-greeting-text" class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">Mau bius siapa hari ini?</div>
+                <div id="home-greeting-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></div>
+              </div>
             </div>
-            <button onclick="openNewPatientModal()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">+ Pasien Baru</button>
-            <div id="empty-case-list" class="space-y-2 text-left pt-2"></div>
+
+            <!-- Pemilih panel (hanya layar ponsel); di layar lebar kedua panel tampil berdampingan -->
+            <div class="md:hidden grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-ok-elevated" role="tablist" aria-label="Alur awal">
+              <button type="button" id="home-seg-new" role="tab" onclick="setHomePane('new')" class="py-2 rounded-lg text-xs font-extrabold transition">Pasien Baru</button>
+              <button type="button" id="home-seg-receive" role="tab" onclick="setHomePane('receive')" class="py-2 rounded-lg text-xs font-extrabold transition">Terima Pasien</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+
+              <!-- ===================== PASIEN BARU ===================== -->
+              <div id="home-pane-new" class="md:block space-y-3">
+                <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">Scan Barcode Identitas</h3>
+                    <button type="button" onclick="toggleHomeCamera('new')" class="min-h-9 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">📷 Kamera</button>
+                  </div>
+                  <video id="home-new-video" playsinline muted class="home-cam hidden w-full h-36 object-cover rounded-lg bg-black"></video>
+                  <div id="home-new-cam-status" class="hidden text-[11px] text-slate-500 dark:text-slate-400"></div>
+                  <form onsubmit="submitHomeScan(event)" class="flex gap-2">
+                    <input type="text" id="hn-scan" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scan atau tempel barcode identitas pasien"
+                      onpaste="homeScanPaste(event, 'new')" placeholder="Scan / tempel No. RM atau data lengkap"
+                      class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-mono">
+                    <button type="submit" class="px-4 min-h-10 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold">Baca</button>
+                  </form>
+                  <div id="hn-scan-feedback" class="hidden" role="status" aria-live="polite"></div>
+                  <p class="text-[10px] text-slate-400 leading-relaxed">Scanner eksternal (Enter otomatis), kamera, atau tempel. Format: <span class="font-mono">RM</span> saja, <span class="font-mono">RM|Nama|Umur|BB|ASA|Tindakan|Alergi</span>, atau JSON.</p>
+                </div>
+
+                <form id="hn-form" onsubmit="submitHomeNewPatient(event)" class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3" novalidate>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">Input Manual Pasien Baru</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-name">Nama pasien</label>
+                      <input type="text" id="hn-name" autocomplete="off" placeholder="Tn. / Ny. ..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-rm">No. RM</label>
+                      <input type="text" id="hn-rm" autocomplete="off" oninput="renderHomeDup()" placeholder="12-34-56" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-mono">
+                    </div>
+                  </div>
+                  <div id="hn-dup" class="hidden" role="alert"></div>
+                  <div class="grid grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-age">Umur</label>
+                      <input type="text" id="hn-age" inputmode="numeric" autocomplete="off" placeholder="40" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-weight">BB (kg)</label>
+                      <input type="text" id="hn-weight" inputmode="decimal" autocomplete="off" placeholder="60" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-asa">ASA</label>
+                      <select id="hn-asa" class="w-full px-2 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        <option>ASA I</option><option>ASA II</option><option>ASA III</option><option>ASA IV</option><option>ASA V</option><option>ASA I E</option><option>ASA II E</option><option>ASA III E</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1" for="hn-proc">Tindakan pembedahan</label>
+                    <input type="text" id="hn-proc" autocomplete="off" placeholder="Opsional, bisa diisi nanti" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-rose-600 dark:text-rose-400 mb-1" for="hn-allergy">Riwayat alergi</label>
+                    <input type="text" id="hn-allergy" autocomplete="off" placeholder="Tidak Ada / nama obat" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm">
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">Timer anestesi belum berjalan. Tekan <strong>Mulai</strong> saat anestesi dimulai.</div>
+                  <button type="submit" class="w-full min-h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">Buat pasien baru</button>
+                </form>
+              </div>
+
+              <!-- ===================== TERIMA PASIEN ===================== -->
+              <div id="home-pane-receive" class="hidden md:block space-y-3">
+                <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">Terima Pasien (Scan Barcode)</h3>
+                    <button type="button" onclick="toggleHomeCamera('receive')" class="min-h-9 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">📷 Kamera</button>
+                  </div>
+                  <video id="home-receive-video" playsinline muted class="home-cam hidden w-full h-36 object-cover rounded-lg bg-black"></video>
+                  <div id="home-receive-cam-status" class="hidden text-[11px] text-slate-500 dark:text-slate-400"></div>
+                  <form onsubmit="submitReceiveScan(event)" class="flex gap-2">
+                    <input type="text" id="rc-scan" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scan atau tempel No. RM atau ID kasus"
+                      onpaste="homeScanPaste(event, 'receive')" placeholder="No. RM / ID kasus pasien sebelumnya"
+                      class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-sm font-mono">
+                    <button type="submit" id="rc-scan-btn" class="px-4 min-h-10 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-extrabold">Terima</button>
+                  </form>
+                  <div id="rc-feedback" class="hidden" role="status" aria-live="polite"></div>
+                  <p class="text-[10px] text-slate-400 leading-relaxed">Dicari di perangkat ini dulu, lalu di unit cloud bila sinkronisasi aktif. Serah terima dicatat dan halaman observasi langsung terbuka.</p>
+                </div>
+
+                <div class="bg-white dark:bg-ok-surface rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">Pasien Tersimpan</h3>
+                    <span id="rc-local-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500"></span>
+                  </div>
+                  <div id="empty-case-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+                  <div class="pt-1 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <button type="button" id="rc-cloud-btn" onclick="checkUnitCloud()" class="w-full min-h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-extrabold transition">☁️ Cek Unit Cloud</button>
+                    <div id="rc-cloud-status" class="hidden" role="status" aria-live="polite"></div>
+                    <div id="rc-cloud-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
           </div>
         </section>
 
@@ -1364,6 +1486,7 @@
                   <input type="text" id="mst-name" placeholder="Nama & Gelar..." required class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs">
                   <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Tambah</button>
                 </div>
+                <input type="email" id="mst-email" autocomplete="off" autocapitalize="off" placeholder="Email login (opsional, untuk sapaan & operan)" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-ok-elevated border border-slate-200 dark:border-slate-700 text-xs">
               </form>
               <div id="master-staff-list" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
             </div>
@@ -1975,6 +2098,8 @@
     let auditLog = loadAuditLog();
     let auditShadow = buildAuditShadow(state);
     let appLocked = false;
+    let authVerified = false;       // true hanya setelah login baru / sesi tersimpan terverifikasi
+    let activeCameraOwner = null;   // 'modal' | 'home-new' | 'home-receive'
     let idleLockTimer = null;
     let hiddenSinceTs = null;
     let pendingRecoveryUnlock = false;
@@ -2104,12 +2229,25 @@
 
     function resetIdleLockTimer() {
       clearIdleLockTimer();
-      if (!lockCfg.enabled || !lockCfg.pinHash || appLocked) return;
+      if (!authVerified || !lockCfg.enabled || !lockCfg.pinHash || appLocked) return;
       const ms = Math.max(1, Number(lockCfg.idleMinutes) || 5) * 60000;
       idleLockTimer = setTimeout(() => lockAppNow(), ms);
     }
 
+    // Kunci PIN hanya berlaku untuk sesi yang sudah terverifikasi. Saat belum login / verifikasi
+    // belum selesai, overlay tidak boleh muncul (hindari menumpuk di atas layar login).
+    function resetLockForLoggedOut() {
+      authVerified = false;
+      appLocked = false;
+      clearIdleLockTimer();
+      const ov = document.getElementById('app-lock-overlay');
+      if (ov) ov.classList.add('hidden');
+      const pi = document.getElementById('lock-pin-input');
+      if (pi) pi.value = '';
+    }
+
     function lockAppNow() {
+      if (!authVerified) return;
       if (!lockCfg.enabled || !lockCfg.pinHash) {
         showToast('Kunci PIN belum diaktifkan — atur dulu di Pengaturan (Laporan & Master).', 'warn');
         return;
@@ -2529,6 +2667,7 @@
     }
 
     async function syncActiveCaseToFirebase(manual = false, opts = {}) {
+      if (!authVerified) return; // jangan memakai token tersimpan sebelum sesi terverifikasi
       if (!hasActiveCase()) { updateSyncStatusUI(); return; } // halaman awal kosong: tidak ada yang disinkronkan
       if (!fbConfig.enabled || !fbConfig.databaseURL) {
         updateSyncStatusUI('local');
@@ -2778,6 +2917,8 @@
     }
 
     function showLoginScreen(notice) {
+      resetLockForLoggedOut(); // layar login tidak boleh tertimpa / tertumpuk overlay PIN
+      hideAuthPending();
       const el = document.getElementById('login-screen');
       el.classList.remove('hidden');
       showLoginView('login');
@@ -2844,10 +2985,11 @@
         // Setelah login: halaman awal kosong. Data pasien tetap tersimpan lokal dan bisa dipilih lagi.
         state.activeCaseId = null;
         saveState(false);
+        onSessionVerified({ fresh: true });
         refreshAllViews();
         switchMainTab('intraop');
         logAudit('akun', 'sistem', 'Login: ' + authSession.email, null);
-        showToast('Masuk sebagai ' + authSession.email);
+        showToast(buildGreeting());
       } catch (err) {
         errEl.textContent = authErrorText(err.message);
         if (err.message === 'NO_API_KEY' || err.message === 'API' || err.message === 'API_KEY_INVALID') {
@@ -2933,17 +3075,46 @@
       showLoginScreen(notice);
     }
 
-    function initAuthGate() {
-      if (authSession) {
-        hideLoginScreen();
-        updateAuthUI();
-        // Cek di latar belakang: akun yang dinonaktifkan/dihapus tidak boleh terus memakai sesi lama
-        if (navigator.onLine && /^AIza/.test(authApiKey())) {
-          refreshFbToken().catch(err => { if (err.fatal) doLogout('Sesi berakhir. Silakan masuk lagi.'); });
+    function showAuthPending() { document.getElementById('auth-pending-cover')?.classList.remove('hidden'); }
+    function hideAuthPending() { document.getElementById('auth-pending-cover')?.classList.add('hidden'); }
+
+    // Dipanggil setelah login baru berhasil atau sesi tersimpan lolos verifikasi.
+    // Hanya di sini kunci PIN boleh aktif (saat reload) dan sinkronisasi boleh berjalan.
+    function onSessionVerified(opts = {}) {
+      authVerified = true;
+      updateAuthUI();
+      updateHomeGreeting();
+      if (!opts.fresh && lockCfg.enabled && lockCfg.pinHash) lockAppNow(); // reload: wajib PIN
+      else resetIdleLockTimer();
+      if (!opts.fresh && fbConfig.enabled && fbConfig.databaseURL) syncActiveCaseToFirebase(false, { refresh: true });
+      // Fokus ke kolom scan (khusus perangkat dengan mouse/keyboard) agar scanner eksternal langsung siap
+      setTimeout(() => {
+        const es = document.getElementById('empty-case-state');
+        if (es && !es.classList.contains('hidden')) focusHomeScanIfDesktop();
+      }, 150);
+    }
+
+    async function initAuthGate() {
+      authVerified = false;
+      if (!authSession) { showLoginScreen(); return; }
+      // Sesi tersimpan: verifikasi dulu (maks. 5 dtk). Selama itu aplikasi tertutup dan PIN belum ditampilkan.
+      showAuthPending();
+      updateAuthUI();
+      let valid = true;
+      let timedOut = false;
+      if (navigator.onLine && /^AIza/.test(authApiKey())) {
+        const refreshing = refreshFbToken();
+        refreshing.catch(err => { if (timedOut && err.fatal) doLogout('Sesi berakhir. Silakan masuk lagi.'); });
+        try {
+          await Promise.race([refreshing, new Promise((_, rej) => setTimeout(() => { timedOut = true; rej(new Error('TIMEOUT')); }, 5000))]);
+        } catch (err) {
+          // Akun dinonaktifkan/dihapus = sesi tidak valid. Gangguan jaringan/timeout = tetap boleh (offline-first).
+          if (err.fatal) valid = false;
         }
-      } else {
-        showLoginScreen();
       }
+      if (!valid) { doLogout('Sesi berakhir. Silakan masuk lagi.'); return; }
+      hideAuthPending();
+      onSessionVerified({ fresh: false });
     }
 
     // =========================================================================
@@ -4877,6 +5048,7 @@
               <span class="font-mono text-[11px] font-extrabold text-amber-700 dark:text-amber-300">${esc(st.code)}</span>
             </div>
             <div class="font-medium truncate mt-0.5">${esc(st.name)}</div>
+            ${st.email ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${esc(st.email)}</div>` : ''}
           </div>
           <button onclick="removeMasterStaff('${esc(st.id)}')" class="text-rose-500 font-bold px-1.5 shrink-0">✕</button>
         </div>
@@ -4888,14 +5060,22 @@
       const role = document.getElementById('mst-role').value;
       const code = document.getElementById('mst-code').value.trim().toUpperCase();
       const name = document.getElementById('mst-name').value.trim();
+      const email = (document.getElementById('mst-email')?.value || '').trim().toLowerCase();
       if (!name || !code) return;
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Format email tidak valid', 'error');
+        return;
+      }
       if (state.masterStaff.some(s => s.code.toUpperCase() === code)) {
         showToast(`Kode ID ${code} sudah terdaftar`, 'error');
         return;
       }
-      state.masterStaff.push({ id: 'st-' + Date.now(), role, code, name });
+      const staffRec = { id: 'st-' + Date.now(), role, code, name };
+      if (email) staffRec.email = email;
+      state.masterStaff.push(staffRec);
       document.getElementById('mst-code').value = '';
       document.getElementById('mst-name').value = '';
+      if (document.getElementById('mst-email')) document.getElementById('mst-email').value = '';
       saveState(false);
       renderMasterDataLists();
       populatePhaseForms();
@@ -4993,8 +5173,13 @@
       const name = v('np-name');
       const rm = v('np-rm');
       if (!name || !rm) { showToast('Nama dan No. RM wajib diisi', 'error'); return; }
-      if (state.cases.some(cs => String(cs.patient.rm || '').trim().toLowerCase() === rm.toLowerCase())) {
-        showToast(`RM ${rm} sudah ada. Buka lewat Ganti Pasien.`, 'error');
+      const dupCases = findLocalCasesByRm(rm);
+      if (dupCases.length) {
+        const d = dupCases[0];
+        if (confirm(`No. RM ${rm} sudah tercatat atas nama ${d.patient.name} (${d.date}).\n\nOK = buka kasus yang sudah ada\nBatal = kembali dan periksa No. RM`)) {
+          closeModal();
+          selectActiveCase(d.id);
+        }
         return;
       }
       const age = v('np-age');
@@ -5257,6 +5442,12 @@
         activeCameraStream.getTracks().forEach(t => t.stop());
         activeCameraStream = null;
       }
+      activeCameraOwner = null;
+      document.querySelectorAll('video.home-cam').forEach(v => {
+        try { v.pause(); } catch (e) {}
+        v.srcObject = null;
+        v.classList.add('hidden');
+      });
     }
 
     function openModal(title, html) {
@@ -5271,13 +5462,24 @@
       document.getElementById('modal-overlay').classList.add('hidden');
     }
 
-    async function startCameraBarcodeScanner(targetInputId, onDetectedCallback) {
-      const videoEl = document.getElementById('barcode-video-preview');
-      const statusEl = document.getElementById('barcode-cam-status');
+    // opts (opsional): { videoId, statusId, owner } — dipakai halaman awal agar tidak bentrok dengan elemen di modal
+    async function startCameraBarcodeScanner(targetInputId, onDetectedCallback, opts = {}) {
+      const videoEl = document.getElementById(opts.videoId || 'barcode-video-preview');
+      const statusEl = document.getElementById(opts.statusId || 'barcode-cam-status');
       if (!videoEl) return;
+      const setStatus = msg => {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.classList.remove('hidden');
+      };
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (statusEl) statusEl.textContent = 'Kamera tidak tersedia — gunakan scanner eksternal atau ketik kode ID manual.';
+        setStatus('Kamera tidak tersedia — gunakan scanner eksternal, ketik, atau tempel kode.');
+        return;
+      }
+      if (!('BarcodeDetector' in window)) {
+        // Tanpa BarcodeDetector kamera tidak bisa membaca kode: jangan nyalakan kamera sia-sia
+        setStatus('Browser ini belum mendukung pemindaian kamera — gunakan scanner eksternal, ketik, atau tempel kode.');
         return;
       }
 
@@ -5285,6 +5487,7 @@
         activeCameraStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'environment' }
         });
+        activeCameraOwner = opts.owner || 'modal';
         videoEl.srcObject = activeCameraStream;
         videoEl.classList.remove('hidden');
         await videoEl.play();
@@ -5293,7 +5496,7 @@
           const detector = new window.BarcodeDetector({
             formats: ['code_128', 'code_39', 'ean_13', 'qr_code', 'codabar']
           });
-          if (statusEl) statusEl.textContent = 'Arahkan barcode ke bingkai kamera...';
+          setStatus('Arahkan barcode ke bingkai kamera...');
 
           const scanLoop = async () => {
             if (!activeCameraStream) return;
@@ -5311,11 +5514,10 @@
             barcodeScanRaf = requestAnimationFrame(scanLoop);
           };
           scanLoop();
-        } else {
-          if (statusEl) statusEl.textContent = 'Browser belum mendukung auto-decode; gunakan scanner eksternal / input manual di bawah.';
         }
       } catch (err) {
-        if (statusEl) statusEl.textContent = 'Izin kamera ditolak / OK redup — silakan ketik ID manual di bawah.';
+        stopBarcodeCamera();
+        setStatus('Izin kamera ditolak atau kamera tidak bisa dibuka — ketik atau tempel kode.');
       }
     }
 
@@ -5496,22 +5698,651 @@
     // =========================================================================
     // MASTER REFRESH & INITIALIZATION
     // =========================================================================
+    // =========================================================================
+    // HALAMAN AWAL: sapaan, input pasien baru (scan / manual), terima pasien
+    // =========================================================================
+    const ASA_OPTIONS = ['ASA I', 'ASA II', 'ASA III', 'ASA IV', 'ASA V', 'ASA I E', 'ASA II E', 'ASA III E'];
+    let homePane = 'new';
+    let homeDupConfirmedKey = null;
+    let homeCloudCache = [];
+    let homeCloudBusy = false;
+    let homeReceiveBusy = false;
+    let homeWasShown = false;
+
+    // ---------- Identitas pengguna & sapaan ----------
+    function titleCaseName(str) {
+      return String(str || '').split(/\s+/).filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    }
+    function emailPrefixName(email) {
+      const prefix = String(email || '').split('@')[0];
+      const cleaned = prefix.replace(/[._\-+]+/g, ' ').replace(/\d+$/, '').replace(/\s+/g, ' ').trim();
+      return titleCaseName(cleaned) || 'Perawat';
+    }
+    // "Ns. Dimas Suryo, S.Kep" -> "Dimas Suryo"
+    function stripStaffTitle(name) {
+      return String(name || '').split(',')[0].replace(/^\s*(ns\.?|ners)\s+/i, '').trim();
+    }
+    function findStaffForAccount(email) {
+      const e = String(email || '').trim().toLowerCase();
+      if (!e) return null;
+      const nurses = (state.masterStaff || []).filter(st => st.role === 'nurse');
+      const byEmail = nurses.find(st => String(st.email || '').trim().toLowerCase() === e);
+      if (byEmail) return byEmail;
+      // Cadangan: prefix email sama persis dengan kode ID atau nama (tanpa gelar), mis. dimas.suryo@ -> Ns. Dimas Suryo
+      const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const np = norm(e.split('@')[0]);
+      if (!np) return null;
+      return nurses.find(st => norm(st.code) === np || norm(stripStaffTitle(st.name)) === np) || null;
+    }
+    function getCurrentNurseIdentity() {
+      const email = authSession ? authSession.email : '';
+      const staff = findStaffForAccount(email);
+      return { email, staff, name: staff ? staff.name : emailPrefixName(email), code: staff ? staff.code : '' };
+    }
+    function getAccountDisplayName() {
+      const id = getCurrentNurseIdentity();
+      return id.staff ? (stripStaffTitle(id.staff.name) || id.staff.name) : id.name;
+    }
+    function buildGreeting() {
+      return `Hai Ners ${getAccountDisplayName()}, mau bius siapa hari ini?`;
+    }
+    function updateHomeGreeting() {
+      const t = document.getElementById('home-greeting-text');
+      if (!t) return;
+      t.textContent = authSession ? buildGreeting() : 'Mau bius siapa hari ini?';
+      const sub = document.getElementById('home-greeting-sub');
+      if (sub) sub.textContent = [authSession ? authSession.email : '', 'Unit ' + (fbConfig.unitCode || 'OK-01'), todayLabel()].filter(Boolean).join(' • ');
+    }
+
+    // ---------- Util umum ----------
+    const normRm = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    function findLocalCasesByRm(rm) {
+      const k = normRm(rm);
+      if (!k) return [];
+      return state.cases.filter(c => normRm(c.patient && c.patient.rm) === k);
+    }
+    function caseIdDate(id) {
+      const m = /^case-(\d{10,13})$/.exec(String(id || ''));
+      if (!m) return null;
+      const d = new Date(Number(m[1]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+    function fmtDateTimeShort(d) {
+      return `${String(d.getDate()).padStart(2, '0')} ${BULAN_ID[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function setFeedback(id, type, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!text) { el.className = 'hidden'; el.textContent = ''; return; }
+      const tone = {
+        ok: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200',
+        err: 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200',
+        warn: 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200',
+        info: 'bg-slate-50 dark:bg-ok-elevated border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+      }[type] || '';
+      el.className = 'p-2.5 rounded-xl border text-[11px] font-semibold leading-relaxed ' + tone;
+      el.textContent = text;
+    }
+    function flashField(el) {
+      el.classList.remove('scan-flash');
+      void el.offsetWidth;
+      el.classList.add('scan-flash');
+      setTimeout(() => el.classList.remove('scan-flash'), 1500);
+    }
+
+    // ---------- Parsing barcode identitas ----------
+    function normalizeAsa(v) {
+      const m = String(v ?? '').toUpperCase().match(/\b(?:ASA\s*)?(IV|V|I{1,3}|[1-5])\s*-?\s*(E)?\b/);
+      if (!m) return '';
+      const roman = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V' }[m[1]] || m[1];
+      const out = `ASA ${roman}${m[2] ? ' E' : ''}`;
+      return ASA_OPTIONS.includes(out) ? out : '';
+    }
+    function normalizeAge(v) {
+      const s = String(v ?? '').trim();
+      if (/^\d+$/.test(s)) return s;
+      const m = s.match(/^(\d+)\s*(?:th|thn|tahun|yo|y)\.?$/i);
+      return m ? m[1] : s;
+    }
+    function normalizeWeight(v) {
+      return String(v ?? '').replace(/kg/i, '').replace(',', '.').trim();
+    }
+    function isPlausibleRm(rm) {
+      return /^[A-Za-z0-9][A-Za-z0-9\-./]{1,29}$/.test(rm) && /\d/.test(rm);
+    }
+    // Hasil: { rm, name, age, weight, asa, procedure, allergy, format: 'rm' | 'pipe' | 'json' } atau null
+    function parsePatientBarcode(raw) {
+      const text = String(raw ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+      if (!text) return null;
+      const make = (o, format) => {
+        const rm = String(o.rm ?? '').trim();
+        if (!isPlausibleRm(rm)) return null;
+        const allergy = Array.isArray(o.allergy) ? o.allergy.join(', ') : String(o.allergy ?? '').trim();
+        return {
+          rm,
+          name: String(o.name ?? '').trim(),
+          age: normalizeAge(o.age),
+          weight: normalizeWeight(o.weight),
+          asa: normalizeAsa(o.asa),
+          procedure: String(o.procedure ?? '').trim(),
+          allergy,
+          format
+        };
+      };
+      if (text[0] === '{') {
+        let obj = null;
+        try { obj = JSON.parse(text); } catch (e) { return null; }
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+        const low = {};
+        Object.keys(obj).forEach(k => { low[k.toLowerCase()] = obj[k]; });
+        const pick = (...keys) => { for (const k of keys) if (low[k] !== undefined && low[k] !== null) return low[k]; return ''; };
+        return make({
+          rm: pick('rm', 'no_rm', 'norm', 'mrn'),
+          name: pick('nama', 'name'),
+          age: pick('umur', 'age'),
+          weight: pick('bb', 'berat', 'berat_badan', 'weight'),
+          asa: pick('asa'),
+          procedure: pick('tindakan', 'prosedur', 'procedure'),
+          allergy: pick('alergi', 'allergy', 'allergies')
+        }, 'json');
+      }
+      if (text.includes('|')) {
+        const f = text.split('|').map(x => x.trim());
+        return make({ rm: f[0], name: f[1], age: f[2], weight: f[3], asa: f[4], procedure: f[5], allergy: f[6] }, 'pipe');
+      }
+      return make({ rm: text }, 'rm');
+    }
+
+    // ---------- Panel & kamera ----------
+    function setHomePane(p) {
+      homePane = p === 'receive' ? 'receive' : 'new';
+      [['new', 'home-pane-new', 'home-seg-new'], ['receive', 'home-pane-receive', 'home-seg-receive']].forEach(([k, paneId, segId]) => {
+        const on = homePane === k;
+        document.getElementById(paneId)?.classList.toggle('hidden', !on);
+        const seg = document.getElementById(segId);
+        if (seg) {
+          seg.setAttribute('aria-selected', on ? 'true' : 'false');
+          seg.className = 'py-2 rounded-lg text-xs font-extrabold transition ' +
+            (on ? 'bg-white dark:bg-ok-surface text-teal-700 dark:text-teal-300 shadow-xs' : 'text-slate-500 dark:text-slate-400');
+        }
+      });
+      // Di ponsel hanya satu panel terlihat: matikan kamera panel yang disembunyikan
+      if (window.innerWidth < 768 && activeCameraOwner && activeCameraOwner !== 'home-' + homePane && String(activeCameraOwner).indexOf('home') === 0) {
+        stopBarcodeCamera();
+      }
+    }
+
+    function toggleHomeCamera(kind) {
+      const owner = 'home-' + kind;
+      if (activeCameraStream && activeCameraOwner === owner) {
+        stopBarcodeCamera();
+        const st = document.getElementById(`home-${kind}-cam-status`);
+        if (st) st.classList.add('hidden');
+        return;
+      }
+      stopBarcodeCamera();
+      const isNew = kind === 'new';
+      startCameraBarcodeScanner(
+        isNew ? 'hn-scan' : 'rc-scan',
+        raw => (isNew ? handleHomeScan(raw) : handleReceiveScan(raw, 'kamera')),
+        { videoId: `home-${kind}-video`, statusId: `home-${kind}-cam-status`, owner }
+      );
+    }
+
+    function homeScanPaste(e, kind) {
+      // Beri waktu browser menempel ke kolom, lalu proses otomatis
+      const input = e.target;
+      setTimeout(() => {
+        const val = input.value;
+        if (!val.trim()) return;
+        if (kind === 'new') handleHomeScan(val);
+        else handleReceiveScan(val, 'tempel');
+      }, 0);
+    }
+
+    function focusHomeScanIfDesktop() {
+      if (appLocked || !authVerified) return;
+      if (!(window.matchMedia && window.matchMedia('(pointer: fine)').matches)) return; // ponsel: jangan paksa keyboard
+      if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
+      setTimeout(() => {
+        const a = document.getElementById('hn-scan');
+        const b = document.getElementById('rc-scan');
+        (a && a.offsetParent !== null ? a : b)?.focus();
+      }, 80);
+    }
+
+    // ---------- PASIEN BARU: scan -> isi form, duplikasi RM, simpan ----------
+    function resetHomeNewForm() {
+      ['hn-name', 'hn-rm', 'hn-age', 'hn-weight', 'hn-proc', 'hn-allergy'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const asa = document.getElementById('hn-asa');
+      if (asa) asa.value = 'ASA I';
+      homeDupConfirmedKey = null;
+      renderHomeDup();
+    }
+
+    function fillHomeNewForm(p) {
+      resetHomeNewForm(); // scan = pasien baru: jangan campur dengan isian pasien sebelumnya
+      [['hn-name', p.name], ['hn-rm', p.rm], ['hn-age', p.age], ['hn-weight', p.weight], ['hn-asa', p.asa], ['hn-proc', p.procedure], ['hn-allergy', p.allergy]]
+        .forEach(([id, val]) => {
+          if (!val) return;
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = val;
+          flashField(el);
+        });
+    }
+
+    function submitHomeScan(e) {
+      e.preventDefault();
+      const val = document.getElementById('hn-scan').value;
+      if (!val.trim()) return;
+      handleHomeScan(val);
+    }
+
+    function handleHomeScan(raw) {
+      const p = parsePatientBarcode(raw);
+      if (!p) {
+        setFeedback('hn-scan-feedback', 'err', 'Barcode tidak dikenali. Gunakan No. RM saja, RM|Nama|Umur|BB|ASA|Tindakan|Alergi, atau JSON dengan kunci rm.');
+        return false;
+      }
+      fillHomeNewForm(p);
+      const input = document.getElementById('hn-scan');
+      if (input) input.value = '';
+      const label = { rm: 'No. RM saja', pipe: 'format lengkap (pipa)', json: 'format lengkap (JSON)' }[p.format];
+      const bits = [p.name, 'RM ' + p.rm, p.age ? p.age + (/^\d+$/.test(p.age) ? ' th' : '') : ''].filter(Boolean);
+      setFeedback('hn-scan-feedback', 'ok',
+        `✓ Terbaca (${label}): ${bits.join(' • ')}. ` + (p.format === 'rm' ? 'Lengkapi nama dan data lain di bawah.' : 'Periksa lalu tekan Buat pasien baru.'));
+      renderHomeDup();
+      if (!p.name) document.getElementById('hn-name')?.focus();
+      return true;
+    }
+
+    function renderHomeDup() {
+      const box = document.getElementById('hn-dup');
+      if (!box) return;
+      const rm = (document.getElementById('hn-rm')?.value || '').trim();
+      const dups = rm ? findLocalCasesByRm(rm) : [];
+      if (!dups.length) { box.className = 'hidden'; box.innerHTML = ''; return; }
+      const d = dups[0];
+      const confirmed = homeDupConfirmedKey === normRm(rm);
+      box.className = 'p-3 rounded-xl border text-xs space-y-2 ' + (confirmed
+        ? 'bg-slate-50 dark:bg-ok-elevated border-slate-300 dark:border-slate-600'
+        : 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700');
+      box.innerHTML = `
+        <div class="font-extrabold ${confirmed ? 'text-slate-700 dark:text-slate-200' : 'text-amber-900 dark:text-amber-200'}">
+          ${confirmed ? 'Duplikasi dikonfirmasi — kasus baru dengan No. RM yang sama akan dibuat.' : '⚠ No. RM ini sudah tercatat di perangkat.'}
+        </div>
+        <div class="text-slate-600 dark:text-slate-300">
+          ${esc(d.patient.name)} • RM ${esc(d.patient.rm)} • ${esc(d.patient.asa)}${d.patient.procedure ? ' • ' + esc(d.patient.procedure) : ''} • ${esc(d.date)}${dups.length > 1 ? ` (+${dups.length - 1} kasus lain)` : ''}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-id="${esc(d.id)}" onclick="selectActiveCase(this.dataset.id)" class="px-3 min-h-9 rounded-lg bg-teal-600 text-white text-xs font-extrabold">Buka kasus yang ada</button>
+          ${confirmed ? '' : '<button type="button" onclick="confirmHomeDup()" class="px-3 min-h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-bold">Tetap buat kasus baru</button>'}
+        </div>`;
+    }
+
+    function confirmHomeDup() {
+      const rm = (document.getElementById('hn-rm')?.value || '').trim();
+      homeDupConfirmedKey = normRm(rm);
+      renderHomeDup();
+    }
+
+    function submitHomeNewPatient(e) {
+      e.preventDefault();
+      const v = id => (document.getElementById(id)?.value || '').trim();
+      const name = v('hn-name');
+      const rm = v('hn-rm');
+      if (!name || !rm) { showToast('Nama dan No. RM wajib diisi', 'error'); return; }
+      if (findLocalCasesByRm(rm).length && homeDupConfirmedKey !== normRm(rm)) {
+        renderHomeDup();
+        document.getElementById('hn-dup')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        showToast(`No. RM ${rm} sudah ada. Buka kasus yang ada atau konfirmasi duplikasi.`, 'error');
+        return;
+      }
+      const weight = normalizeWeight(v('hn-weight'));
+      if (weight && !/^\d+(\.\d+)?$/.test(weight)) { showToast('BB harus berupa angka (kg)', 'error'); return; }
+      const age = normalizeAge(v('hn-age'));
+      createNewCase({
+        name, rm,
+        age: /^\d+$/.test(age) ? age + ' th' : age,
+        weight,
+        asa: v('hn-asa'),
+        allergy: v('hn-allergy'),
+        procedure: v('hn-proc')
+      });
+      resetHomeNewForm();
+      setFeedback('hn-scan-feedback', null);
+    }
+
+    // ---------- TERIMA PASIEN: pencarian lokal -> cloud, catat handover, buka observasi ----------
+    function extractReceiveKey(raw) {
+      const s = String(raw ?? '').replace(/[\r\n\t]+/g, ' ').trim();
+      if (!s) return '';
+      if (/^case-/i.test(s) && isSafeId(s)) return s;
+      const p = parsePatientBarcode(s);
+      if (p && p.rm) return p.rm;
+      return '';
+    }
+    function findLocalCaseByKey(key) {
+      const byId = state.cases.find(c => c.id === key);
+      if (byId) return byId;
+      const k = normRm(key);
+      if (!k) return null;
+      return state.cases.find(c => normRm(c.patient && c.patient.rm) === k) || null; // state.cases: terbaru di depan
+    }
+
+    function cloudSyncAvailable() {
+      const unit = (fbConfig.unitCode || 'OK-01').trim();
+      if (!fbConfig.enabled || !fbConfig.databaseURL) return { ok: false, msg: 'Sinkronisasi unit nonaktif. Aktifkan di Firebase Sync & Unit untuk mencari di cloud.' };
+      if (!/^https:\/\//i.test(fbConfig.databaseURL)) return { ok: false, msg: 'Database URL harus diawali https://' };
+      if (!authSession) return { ok: false, msg: 'Belum masuk akun. Masuk dulu untuk memakai sinkronisasi unit.' };
+      if (!navigator.onLine) return { ok: false, msg: 'Perangkat sedang offline, cloud unit ' + unit + ' tidak bisa diakses.' };
+      return { ok: true, unit };
+    }
+    function cloudErrorText(e) {
+      const m = String((e && e.message) || e);
+      if (m === 'AUTH_HTTP') return 'Ditolak Firebase (401/403): periksa login akun, Rules, dan Kode Unit.';
+      if (m === 'NETWORK') return 'Gagal terhubung ke Firebase. Periksa koneksi internet.';
+      if (m === 'AUTH_NO_SESSION') return 'Sesi login tidak tersedia. Silakan masuk ulang.';
+      return 'Gagal mengambil data unit (' + m + ').';
+    }
+    async function cloudGetJson(path, extraQuery) {
+      const base = fbConfig.databaseURL.replace(/\/+$/, '');
+      const unit = encodeURIComponent((fbConfig.unitCode || 'OK-01').trim());
+      const authQuery = await getFirebaseAuthQuery();
+      const q = [authQuery.replace(/^\?/, ''), extraQuery].filter(Boolean).join('&');
+      let res;
+      try { res = await fetch(`${base}/units/${unit}/${path}.json${q ? '?' + q : ''}`); } catch (e) { throw new Error('NETWORK'); }
+      if (res.status === 401 || res.status === 403) throw new Error('AUTH_HTTP');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+    // Ringkasan kasus unit (maks. 30 terbaru): hanya kunci + data pasien, tanpa mengunduh seluruh rekam vital
+    async function fetchCloudSummaries() {
+      const keys = await cloudGetJson('cases', 'shallow=true');
+      const ids = Object.keys(keys && typeof keys === 'object' ? keys : {}).filter(isSafeId).sort().reverse().slice(0, 30);
+      if (!ids.length) return [];
+      const rows = await Promise.all(ids.map(async id => {
+        try {
+          const p = await cloudGetJson('cases/' + encodeURIComponent(id) + '/patient');
+          return p && typeof p === 'object' ? { id, patient: p } : null;
+        } catch (e) { return e && e.message === 'AUTH_HTTP' ? 'AUTH' : null; }
+      }));
+      if (rows.includes('AUTH')) throw new Error('AUTH_HTTP');
+      const list = rows.filter(r => r && r !== 'AUTH');
+      if (!list.length) throw new Error('data pasien tidak terbaca');
+      return list;
+    }
+    async function findCloudCase(key) {
+      if (/^case-/i.test(key) && isSafeId(key)) {
+        const remote = await cloudGetJson('cases/' + encodeURIComponent(key));
+        if (remote && typeof remote === 'object') return { id: key, remote };
+      }
+      const k = normRm(key);
+      const list = await fetchCloudSummaries();
+      homeCloudCache = list;
+      const hit = list.find(r => normRm(r.patient && r.patient.rm) === k);
+      if (!hit) return null;
+      const remote = await cloudGetJson('cases/' + encodeURIComponent(hit.id));
+      return remote && typeof remote === 'object' ? { id: hit.id, remote } : null;
+    }
+
+    function buildCaseFromRemote(id, r) {
+      const strMap = o => {
+        const out = {};
+        if (o && typeof o === 'object') Object.keys(o).forEach(f => { out[f] = String(o[f] ?? ''); });
+        return out;
+      };
+      const tomb = {};
+      const rt = r.tombstones && typeof r.tombstones === 'object' ? r.tombstones : {};
+      Object.keys(rt).forEach(k => {
+        if (!isSafeId(k)) return;
+        const t = sanitizeTombstone(rt[k]);
+        if (t) tomb[k] = t;
+      });
+      const signIn = {};
+      if (r.signIn && typeof r.signIn === 'object') Object.keys(r.signIn).forEach(f => { signIn[f] = !!r.signIn[f]; });
+      const hasSig = typeof r.signatureDataUrl === 'string' && /^data:image\/(png|svg\+xml)/.test(r.signatureDataUrl);
+      const startedAt = typeof r.timerStartedAt === 'number' && r.timerStartedAt ? r.timerStartedAt : null;
+      return normalizeCase({
+        id,
+        date: String(r.date || todayLabel()),
+        timerSeconds: Number(r.timerSeconds) || 0,
+        timerRunning: !!startedAt,
+        timerStartedAt: startedAt,
+        tombstones: tomb,
+        metaUpdatedAt: Number(r.metaUpdatedAt) || 0,
+        patient: { name: '', rm: '', age: '-', weight: '-', asa: 'ASA I', allergy: 'Tidak Ada', procedure: '', span: '', surgeon: '', nurse: '', nurseCode: '', ...strMap(r.patient) },
+        technique: { type: 'GA - ETT (General Anesthesia)', airway: '', vent: '', line: '', linesJson: '', pos: '', ...strMap(r.technique) },
+        signIn,
+        sbar: { s: '', b: '', a: '', r: '', ...strMap(r.sbar) },
+        vitals: r.vitals, drugs: r.drugs, fluids: r.fluids, events: r.events,
+        handovers: r.handovers, askep: r.askep, pacuHistory: r.pacuHistory,
+        signatureDataUrl: hasSig ? r.signatureDataUrl : null,
+        signatureMeta: hasSig && r.signatureMeta && typeof r.signatureMeta === 'object' ? r.signatureMeta : null
+      });
+    }
+
+    // Catat serah terima ke riwayat kasus (ikut tersinkron), jadikan kasus aktif, lalu buka halaman observasi
+    function receiveCase(c, meta) {
+      const me = getCurrentNurseIdentity();
+      const unit = (fbConfig.unitCode || 'OK-01').trim();
+      if (meta.imported) {
+        state.cases.unshift(c);
+        auditShadow[c.id] = auditSnapCase(c); // supaya tidak tercatat sebagai "pasien baru dibuat"
+        logAudit('pasien', 'terima', `Pasien diimpor dari cloud unit ${unit}: ${c.patient.name} (RM ${c.patient.rm})`, c);
+      }
+      const prevName = String(c.patient.nurse || '').trim();
+      const prevCode = String(c.patient.nurseCode || '').trim();
+      const sourceLabel = meta.source === 'cloud' ? `cloud unit ${unit}` : 'penyimpanan lokal perangkat';
+      c.handovers = c.handovers || [];
+      c.handovers.push({
+        id: makeId('ho'),
+        ts: Date.now(),
+        time: nowHHMM(),
+        from: prevName || '-',
+        fromCode: prevCode,
+        to: me.name,
+        toCode: me.code,
+        note: `Terima pasien via ${meta.via || 'scan'} • sumber: ${sourceLabel} • RM ${c.patient.rm} • ${c.id}`,
+        kind: 'terima',
+        source: meta.source,
+        via: meta.via || 'scan',
+        rm: String(c.patient.rm || ''),
+        caseRef: c.id,
+        receivedByEmail: me.email,
+        createdBy: me.name,
+        inputAt: nowHHMMSS()
+      });
+      c.patient.nurse = me.name;
+      c.patient.nurseCode = me.code;
+      touchMeta(c);
+      state.activeCaseId = c.id;
+      saveState();
+      refreshAllViews();
+      switchMainTab('intraop');
+      setIntraPhase('monitoring');
+      showToast(`Pasien ${c.patient.name} diterima (${meta.source === 'cloud' ? 'cloud' : 'lokal'}). Observasi dibuka.`);
+    }
+
+    function setReceiveBusy(on) {
+      const b = document.getElementById('rc-scan-btn');
+      if (b) { b.disabled = on; b.textContent = on ? 'Mencari...' : 'Terima'; }
+    }
+
+    function submitReceiveScan(e) {
+      e.preventDefault();
+      const val = document.getElementById('rc-scan').value;
+      if (!val.trim()) return;
+      handleReceiveScan(val, 'scanner/ketik');
+    }
+
+    async function handleReceiveScan(raw, via = 'scan') {
+      if (homeReceiveBusy) return;
+      const key = extractReceiveKey(raw);
+      if (!key) {
+        setFeedback('rc-feedback', 'err', 'Kode tidak dikenali. Gunakan No. RM, ID kasus, atau barcode identitas lengkap.');
+        return;
+      }
+      homeReceiveBusy = true;
+      setReceiveBusy(true);
+      const input = document.getElementById('rc-scan');
+      try {
+        const local = findLocalCaseByKey(key);
+        if (local) {
+          if (input) input.value = '';
+          setFeedback('rc-feedback', null);
+          receiveCase(local, { source: 'lokal', via });
+          return;
+        }
+        const avail = cloudSyncAvailable();
+        if (!avail.ok) {
+          setFeedback('rc-feedback', 'warn', `"${key}" tidak ada di perangkat ini. ${avail.msg}`);
+          return;
+        }
+        setFeedback('rc-feedback', 'info', `Tidak ada di perangkat, mencari di unit ${avail.unit}...`);
+        const found = await findCloudCase(key);
+        if (!found) {
+          setFeedback('rc-feedback', 'warn', `"${key}" tidak ditemukan di perangkat maupun unit ${avail.unit}.`);
+          return;
+        }
+        if (input) input.value = '';
+        setFeedback('rc-feedback', null);
+        const existing = state.cases.find(c => c.id === found.id);
+        if (existing) {
+          mergeRemoteCase(existing, found.remote);
+          refreshAuditShadow();
+          receiveCase(existing, { source: 'cloud', via });
+        } else {
+          receiveCase(buildCaseFromRemote(found.id, found.remote), { source: 'cloud', via, imported: true });
+        }
+      } catch (err) {
+        setFeedback('rc-feedback', 'err', cloudErrorText(err));
+      } finally {
+        homeReceiveBusy = false;
+        setReceiveBusy(false);
+      }
+    }
+
+    // ---------- Daftar pasien tersimpan (perangkat) ----------
+    function caseStatusInfo(c) {
+      if (c.signatureDataUrl) return { label: 'Disahkan', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' };
+      if (c.timerStartedAt) return { label: 'Berjalan', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' };
+      if ((c.pacuHistory || []).length) return { label: 'PACU', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' };
+      if ((c.timerSeconds || 0) > 0) return { label: 'Dijeda', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
+      return { label: 'Baru', cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' };
+    }
+
     function renderEmptyCaseList() {
       const el = document.getElementById('empty-case-list');
       if (!el) return;
+      const cnt = document.getElementById('rc-local-count');
+      if (cnt) cnt.textContent = state.cases.length + ' pasien';
       if (!state.cases.length) {
-        el.innerHTML = '<div class="text-center text-[11px] text-slate-400">Belum ada pasien tersimpan di perangkat ini.</div>';
+        el.innerHTML = '<div class="text-center text-[11px] text-slate-400 py-2">Belum ada pasien tersimpan di perangkat ini.</div>';
         return;
       }
-      el.innerHTML = '<div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Pasien tersimpan</div>' +
-        state.cases.map(cs => `
-          <button onclick="selectActiveCase('${esc(cs.id)}')" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-ok-elevated text-left hover:border-teal-500 transition">
+      el.innerHTML = state.cases.map(cs => {
+        const st = caseStatusInfo(cs);
+        const d = caseIdDate(cs.id);
+        return `
+          <button type="button" data-id="${esc(cs.id)}" onclick="selectActiveCase(this.dataset.id)" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-ok-elevated text-left hover:border-teal-500 transition">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold truncate">${esc(cs.patient.name)}</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">${esc(cs.patient.asa)}</span>
+              <span class="flex items-center gap-1 shrink-0">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${st.cls}">${st.label}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">${esc(cs.patient.asa)}</span>
+              </span>
             </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)} • ${esc(cs.date)}</div>
-          </button>`).join('');
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">RM: ${esc(cs.patient.rm)} • ${esc(cs.patient.procedure)} • ${esc(cs.date)}${d ? ' ' + esc(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')) : ''}</div>
+          </button>`;
+      }).join('');
+    }
+
+    // ---------- Cek Unit Cloud ----------
+    function setCloudStatus(type, text) {
+      setFeedback('rc-cloud-status', type, text);
+    }
+
+    function renderCloudList() {
+      const el = document.getElementById('rc-cloud-list');
+      if (!el) return;
+      el.innerHTML = homeCloudCache.map(s => {
+        const p = s.patient || {};
+        const onDevice = state.cases.some(c => c.id === s.id);
+        const d = caseIdDate(s.id);
+        return `
+          <div class="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/20 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold truncate">${esc(p.name || '(tanpa nama)')}</span>
+                ${onDevice ? '<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 shrink-0">Di perangkat</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">RM: ${esc(p.rm || '-')} • ${esc(p.asa || '-')}${p.procedure ? ' • ' + esc(p.procedure) : ''}${d ? ' • ' + esc(fmtDateTimeShort(d)) : ''}</div>
+            </div>
+            <button type="button" data-id="${esc(s.id)}" onclick="receiveCloudItem(this.dataset.id)" class="shrink-0 px-3 min-h-9 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold">Terima</button>
+          </div>`;
+      }).join('');
+    }
+
+    async function checkUnitCloud() {
+      if (homeCloudBusy) return;
+      const btn = document.getElementById('rc-cloud-btn');
+      const avail = cloudSyncAvailable();
+      if (!avail.ok) {
+        homeCloudCache = [];
+        renderCloudList();
+        setCloudStatus('warn', avail.msg);
+        return;
+      }
+      homeCloudBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Memeriksa unit ' + avail.unit + '...'; }
+      setCloudStatus('info', 'Mengambil daftar pasien dari unit ' + avail.unit + '...');
+      try {
+        homeCloudCache = await fetchCloudSummaries();
+        renderCloudList();
+        if (!homeCloudCache.length) setCloudStatus('info', `Belum ada pasien di unit ${avail.unit}.`);
+        else setCloudStatus('ok', `${homeCloudCache.length} pasien di unit ${avail.unit} (diperbarui ${nowHHMM()}). Ketuk Terima untuk membuka.`);
+      } catch (err) {
+        homeCloudCache = [];
+        renderCloudList();
+        setCloudStatus('err', cloudErrorText(err));
+      } finally {
+        homeCloudBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = '☁️ Cek Unit Cloud'; }
+      }
+    }
+
+    async function receiveCloudItem(id) {
+      if (homeReceiveBusy || !isSafeId(id)) return;
+      const avail = cloudSyncAvailable();
+      if (!avail.ok) { setCloudStatus('warn', avail.msg); return; }
+      homeReceiveBusy = true;
+      setCloudStatus('info', 'Mengambil data pasien dari cloud...');
+      try {
+        const remote = await cloudGetJson('cases/' + encodeURIComponent(id));
+        if (!remote || typeof remote !== 'object') {
+          setCloudStatus('err', 'Kasus ini tidak lagi tersedia di cloud. Segarkan daftar.');
+          return;
+        }
+        setCloudStatus('info', null);
+        const existing = state.cases.find(c => c.id === id);
+        if (existing) {
+          mergeRemoteCase(existing, remote);
+          refreshAuditShadow();
+          receiveCase(existing, { source: 'cloud', via: 'daftar cloud' });
+        } else {
+          receiveCase(buildCaseFromRemote(id, remote), { source: 'cloud', via: 'daftar cloud', imported: true });
+        }
+      } catch (err) {
+        setCloudStatus('err', cloudErrorText(err));
+      } finally {
+        homeReceiveBusy = false;
+      }
     }
 
     function applyEmptyState() {
@@ -5525,7 +6356,18 @@
         if (show) v.classList.add('hidden');
         else v.classList.toggle('hidden', t !== state.activeTab);
       });
-      if (show) renderEmptyCaseList();
+      if (show) {
+        renderEmptyCaseList();
+        updateHomeGreeting();
+        if (!homeWasShown) {
+          homeWasShown = true;
+          setHomePane(homePane);
+          focusHomeScanIfDesktop();
+        }
+      } else {
+        homeWasShown = false;
+        if (activeCameraOwner && String(activeCameraOwner).indexOf('home') === 0) stopBarcodeCamera();
+      }
     }
 
     function refreshAllViews() {
@@ -5547,7 +6389,7 @@
       initAuthGate();
       applyTheme();
       updateLockStatusUI();
-      if (lockCfg.enabled && lockCfg.pinHash) lockAppNow(); // wajib buka PIN tiap kali aplikasi dibuka/di-reload
+      // PIN saat reload diaktifkan oleh onSessionVerified() setelah sesi login terverifikasi (lihat initAuthGate)
 
       // Kunci otomatis setelah idle (reset tiap ada interaksi), dan saat ditinggal cukup lama di background
       ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
